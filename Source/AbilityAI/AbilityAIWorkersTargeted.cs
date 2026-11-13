@@ -34,11 +34,13 @@ namespace AbilityAI
         public static bool Fighting(AbilityAIContext ctx, Pawn p) => p == ctx.pawn ? ctx.InCombat : FightsNow(ctx, p);
 
         /// <summary>Fighting's tests for an ally, asked of any pawn: what it is doing, not whether a fight is on.</summary>
-        public static bool FightsNow(AbilityAIContext ctx, Pawn p)
+        public static bool FightsNow(AbilityAIContext ctx, Pawn p, float targetWithinSq = float.MaxValue)
         {
             var mind = p.mindState;
             if (mind == null) return false;
-            if (mind.enemyTarget != null) return true;
+            // targetWithinSq: an assault raider picks its enemy target up to 65 tiles out, on sight alone, which says
+            // where it is going rather than that it is in a fight
+            if (mind.enemyTarget != null && (mind.enemyTarget.Position - p.Position).LengthHorizontalSquared <= targetWithinSq) return true;
             var job = p.CurJob;
             if (job != null && (job.def == JobDefOf.AttackMelee || job.def == JobDefOf.AttackStatic)) return true;
             // A drafted colonist firing on its own (JobDriver_Wait's auto-attack) sets neither of those: it counted only

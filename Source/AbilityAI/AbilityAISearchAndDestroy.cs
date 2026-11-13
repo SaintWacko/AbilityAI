@@ -66,7 +66,8 @@ namespace AbilityAI
                                 Expression.OrElse(Expression.Equal(data, Expression.Constant(null, storage.PropertyType)),
                                     Expression.Equal(dict, Expression.Constant(null, storeType))),
                                 Expression.Constant(false),
-                                Expression.AndAlso(Expression.Call(dict, storeType.GetMethod("TryGetValue"), id, entry),
+                                Expression.AndAlso(Expression.AndAlso(Expression.Call(dict, storeType.GetMethod("TryGetValue"), id, entry),
+                                    Expression.NotEqual(entry, Expression.Constant(null, dataType))),
                                     Expression.Field(entry, enabled))))));
                 enabledFor = Expression.Lambda<Func<int, bool>>(body, id).Compile();
             }

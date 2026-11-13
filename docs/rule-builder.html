@@ -250,7 +250,7 @@ const FIELDS = [
   { n: "minRange", t: "float", d: "0", w: ["AoEHostile", "ConeHostile", "BeamHostile", "TargetHostile", "Deploy"],
     doc: "Closest the target may be to the caster." },
   { n: "maxRange", t: "float", d: "-1", w: RANGED,
-    doc: "Furthest the target may be. Unset is the ability's range. Self buff: how near an enemy must be, fighting or not (unset: as enemyWithin). Movement: how far a gap-close looks (default 40). Calm, touch abilities: how far the caster walks (default 20)." },
+    doc: "Furthest the target may be. Unset is the ability's range. Self buff: a hard cap on how near an enemy must be, fighting or not (unset: enemyWithin decides). Movement: how far a gap-close looks (default 40). Calm, touch abilities: how far the caster walks (default 20)." },
   { n: "healthThreshold", t: "float", d: "0.5", w: ["Movement", "Cover", "Defensive", "Skip", "Recovery", "AoEFriendly"].concat(APPROACH),
     doc: "Summary health (0 to 1) below which a pawn counts as badly hurt: Movement and Skip escape, Defensive's trouble, Recovery and AoE friendly's Injured. A caster below it also stops walking toward targets (approachDistance)." },
   { n: "need", t: "def", d: null, w: ["Recovery"], defType: "NeedDef",

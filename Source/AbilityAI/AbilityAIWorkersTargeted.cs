@@ -42,7 +42,10 @@ namespace AbilityAI
             // where it is going rather than that it is in a fight
             if (mind.enemyTarget != null && (mind.enemyTarget.Position - p.Position).LengthHorizontalSquared <= targetWithinSq) return true;
             var job = p.CurJob;
-            if (job != null && (job.def == JobDefOf.AttackMelee || job.def == JobDefOf.AttackStatic)) return true;
+            // A melee raider is given AttackMelee at its enemy target wherever that stands, so the walk to it is held to
+            // the same distance
+            if (job != null && (job.def == JobDefOf.AttackMelee || job.def == JobDefOf.AttackStatic)
+                && (!job.targetA.IsValid || (job.targetA.Cell - p.Position).LengthHorizontalSquared <= targetWithinSq)) return true;
             // A drafted colonist firing on its own (JobDriver_Wait's auto-attack) sets neither of those: it counted only
             // once hit, so Word of Protection saw two of five colonists on a firing line (build 0216 test). Its last shot
             // and its aim say it is fighting. Only at a hostile pawn: the same tick and stance come from a hunter's shot at

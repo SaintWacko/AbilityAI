@@ -399,8 +399,8 @@ A buff the caster puts on itself (Blade focus, Adrenaline rush). Cast while an e
 
 | Field | Default | What it does |
 |---|---|---|
-| `maxRange` | `enemyWithin` | How near the nearest enemy must be, fighting or not: for a buff that is only worth it up close (a melee buff at 12). Here it is not the ability's range, which a self-cast doesn't have. Left out, the buff waits as every buff does (`enemyWithin`, else the player's setting, default 40). |
-| `enemyWithin` | the setting (40) | Also wait for an enemy this near, unless the caster is fighting already (an enemy target, an attack, a shot or a hit lately). With `maxRange` set, the nearer of the two wins while the caster isn't fighting. 0 = no limit: `maxRange` alone, or without it any enemy on the map. |
+| `maxRange` | `enemyWithin` | A hard cap on how near the nearest enemy must be, fighting or not: for a buff that is only worth it up close (a melee buff at 12). Here it is not the ability's range, which a self-cast doesn't have. Left out, the buff waits as every buff does (`enemyWithin`, else the player's setting, default 40), and a caster already under fire buffs at any distance. |
+| `enemyWithin` | the setting (40) | Wait for an enemy this near, unless the caster is fighting already (a shot, its aim or a hit lately, or an enemy target or attack within this distance). An explicit `maxRange` is a hard cap on top. 0 = no limit: `maxRange` alone, or without it any enemy on the map. |
 | `auraKinds` | | For a buff that is an aura hitting whatever comes near its bearer: only while enemies of these kinds are near the caster. `Turret` counts enemy turrets. |
 | `auraMin` | 1 | With `auraKinds`: how many of them must be within `radius`. |
 | `radius` | | Required with `auraKinds`: the aura's reach, which is rarely the ability's own. |

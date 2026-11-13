@@ -1229,10 +1229,9 @@ namespace AbilityAI
         {
             target = dest = LocalTargetInfo.Invalid;
             if (AbilityAIUtility.Has(ctx.pawn, AbilityAIUtility.Hediff(ability, ext))) return false;
-            // Without its own maxRange a Self buff waits as every other buff does: the rule's enemyWithin, else the
-            // setting, 0 meaning any enemy on the map
-            float reach = ext.maxRange >= 0f ? ext.maxRange : AbilityAIUtility.BuffRange(ext);
-            if (ctx.NearestEnemy(out float d) == null || (reach > 0f && d > reach * reach)) return false;
+            // An explicit maxRange is a hard cap (a melee buff at 12); without one the buff waits as every other buff
+            // does (BuffInReach), which lets a caster already under fire buff at any distance
+            if (ctx.NearestEnemy(out float d) == null || (ext.maxRange >= 0f && d > ext.maxRange * ext.maxRange)) return false;
             if (!AbilityAIUtility.BuffInReach(ctx, ext)) return false;
             if (!AbilityAIUtility.AuraWorthIt(ctx, ability, ext, ctx.pawn)) return false;
             target = ctx.pawn;

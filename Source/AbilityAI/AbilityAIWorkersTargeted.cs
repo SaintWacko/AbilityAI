@@ -29,12 +29,10 @@ namespace AbilityAI
             return false;
         }
 
-        /// <summary>Fighting right now: has an enemy target, an attack job, shot at or is aiming at an enemy pawn or
-        /// active turret, or was hurt or attacked recently.</summary>
-        public static bool Fighting(AbilityAIContext ctx, Pawn p) => p == ctx.pawn ? ctx.InCombat : FightsNow(ctx, p);
-
-        /// <summary>Fighting's tests for an ally, asked of any pawn: what it is doing, not whether a fight is on.</summary>
-        public static bool FightsNow(AbilityAIContext ctx, Pawn p, float targetWithinSq = float.MaxValue)
+        /// <summary>Fighting right now: an enemy target or attack job within targetWithinSq, shot at or is aiming at an
+        /// enemy pawn or active turret, or was hurt or attacked recently. What the pawn is doing, not whether a fight
+        /// is on.</summary>
+        public static bool FightsNow(AbilityAIContext ctx, Pawn p, float targetWithinSq)
         {
             var mind = p.mindState;
             if (mind == null) return false;
@@ -409,12 +407,19 @@ namespace AbilityAI
                 fire = AbilityAIFire.Danger(ctx, a);
                 if (fire <= 0f) return false;
             }
-            else if (ext.minPain > 0f ? pain < ext.minPain : !TargetingUtil.Fighting(ctx, a)) return false;
-            // The caster counts as fighting whenever a fight is on (drafted, walking at an enemy), so a buff on itself
-            // waits for an enemy near, as Self buff does; an ally only counts once it shoots or is hit
-            else if (a == ctx.pawn && ext.minPain <= 0f && !AbilityAIUtility.BuffInReach(ctx, ext)) return false;
+            else if (ext.minPain > 0f ? pain < ext.minPain : !FightingNear(ctx, a)) return false;
             if (ext.avoidFireDanger && AbilityAIFire.Danger(ctx, a) > 0f) return false;
             return AbilityAIUtility.AuraWorthIt(ctx, ability, ext, a);
+        }
+
+        // The caster counts as fighting whenever a fight is on (drafted, walking at an enemy), so a buff on itself waits
+        // for an enemy near, as Self buff does. An ally's enemy target and attack order count only within the same
+        // distance of it: Search and Destroy gives a drafted colonist a target as soon as it sees one, 100 tiles out
+        private bool FightingNear(AbilityAIContext ctx, Pawn a)
+        {
+            if (a == ctx.pawn) return ctx.InCombat && AbilityAIUtility.BuffInReach(ctx, ext);
+            float r = AbilityAIUtility.BuffRange(ext);
+            return TargetingUtil.FightsNow(ctx, a, r > 0f ? r * r : float.MaxValue);
         }
 
         protected internal override bool IsLinkTarget(AbilityAIContext ctx, AIAbility ability, Pawn p) =>

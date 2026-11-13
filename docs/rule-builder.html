@@ -377,7 +377,7 @@ const FIELDS = [
   { n: "unlessCasterHas", t: "def", d: null, w: "*", defType: "HediffDef", g: "Any rule",
     doc: "Not while the caster has this hediff: an aura or channel a second cast would only restart." },
   { n: "enemyWithin", t: "float", d: "-1", w: ["SelfBuff", "AoEFriendly", "TargetFriendly"],
-    doc: "Wait until an enemy is this near the caster, unless the caster is fighting already, so a buff isn't spent on the walk in. -1 = the player's setting (default 40), 0 = no limit. Area friendly: not for heals (health). Target friendly: only when the caster buffs itself on the fighting trigger." },
+    doc: "Wait until an enemy is this near the caster, unless the caster is fighting already, so a buff isn't spent on the walk in. -1 = the player's setting (default 40), 0 = no limit. Area friendly: not for heals (health). Target friendly: on the fighting trigger, the caster waits for an enemy this near, and an ally's enemy target or attack order counts only within it." },
   { n: "startsFires", t: "bool", d: "false", w: DRIVER, g: "Any rule",
     doc: "The ability sets fires, so an enemy holding it is a fire threat to fireDanger rules. One rule of the ability is enough; its radius is how far the fire spreads past the aim." },
   { n: "fireDanger", t: "bool", d: "false", w: ["TargetFriendly"],

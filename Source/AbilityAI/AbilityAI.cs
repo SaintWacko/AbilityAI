@@ -80,7 +80,8 @@ namespace AbilityAI
         /// <summary>A mod's own idea of whether a pawn is in a fight (a job owner moving its pawns on its own jobs, which
         /// AbilityAIContext.InCombat can't read). Asked only when InCombat's own tests all say no, so a true adds a
         /// fight Ability AI didn't see and can never take one away. Any true wins; one that throws is dropped for the
-        /// session. Keep it to field reads: it can be asked once per evaluated pawn.</summary>
+        /// session. Keep it to field reads: it is asked once per evaluated pawn, and every 30 ticks for each NPC waiting
+        /// out its idle interval.</summary>
         public static void RegisterEngaged(Func<Pawn, bool> isEngaged)
         {
             if (isEngaged != null && !engaged.Contains(isEngaged)) engaged.Add(isEngaged);
@@ -1765,9 +1766,10 @@ namespace AbilityAI
             if (tick - mind.lastHarmTick < AbilityAIContext.RecentTicks || tick - mind.lastAttackTargetTick < AbilityAIContext.RecentTicks
                 || (mind.lastRangedHarmTick > 0 && tick - mind.lastRangedHarmTick < AbilityAIContext.RecentTicks)) return true;
             JobDef job = pawn.CurJobDef;
-            return job != null && (job == JobDefOf.Wait_Combat || job == JobDefOf.AttackMelee || job == JobDefOf.AttackStatic
+            // Engaged also with no job: another mod's pawn can be in a fight between its jobs
+            return (job != null && (job == JobDefOf.Wait_Combat || job == JobDefOf.AttackMelee || job == JobDefOf.AttackStatic
                 || job == JobDefOf.PredatorHunt || job == JobDefOf.Flee || job == JobDefOf.FleeAndCower
-                || AbilityAICombatAI.IsCoverJob(job) || AbilityAIUtility.WalksAtEnemy(pawn)) || AbilityAIHooks.Engaged(pawn);
+                || AbilityAICombatAI.IsCoverJob(job) || AbilityAIUtility.WalksAtEnemy(pawn))) || AbilityAIHooks.Engaged(pawn);
         }
 
         /// <summary>Whether this player pawn fights back while undrafted: a colonist or colony subhuman with the

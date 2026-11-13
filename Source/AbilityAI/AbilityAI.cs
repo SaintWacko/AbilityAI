@@ -656,6 +656,10 @@ namespace AbilityAI
         /// <summary>Not while the caster has this hediff: an aura or channel the ability gives the caster alone, which a
         /// second cast would only restart (Luminis' Radiant beacon).</summary>
         public HediffDef unlessCasterHas;
+        /// <summary>Self buff, Area friendly (not a heal) and Target friendly on the caster: wait for an enemy within this
+        /// many tiles of the caster, unless the caster is fighting already. -1 = the setting (BuffEnemyRange), 0 = no
+        /// limit, for a buff long enough to be worth putting on far out.</summary>
+        public float enemyWithin = -1f;
         /// <summary>The ability sets fires, so an enemy holding it is a fire threat to Target friendly's fireDanger.
         /// One rule of the ability is enough; its radius (else the ability's) is how far the fire spreads past the aim.
         /// Vanilla's fire spew and fire burst count without it.</summary>
@@ -864,6 +868,9 @@ namespace AbilityAI
                 yield return $"casterLeaves is only read by Target hostile, not {workerClass.Name}";
             if (casterLeaves && !avoidAllies) yield return "casterLeaves does nothing without avoidAllies";
             if (avoidFireDanger && fireDanger) yield return "fireDanger and avoidFireDanger together leave no ally to target";
+            if (enemyWithin >= 0f && workerClass != null && !typeof(AbilityAIWorker_SelfBuff).IsAssignableFrom(workerClass)
+                && !typeof(AbilityAIWorker_AoEFriendly).IsAssignableFrom(workerClass) && !typeof(AbilityAIWorker_TargetFriendly).IsAssignableFrom(workerClass))
+                yield return $"enemyWithin is only read by Self buff, Area friendly and Target friendly, not {workerClass.Name}";
             if (valueFromThreats != AbilityAIThreatValue.None && workerClass != null && !typeof(AbilityAIWorker_TargetFriendly).IsAssignableFrom(workerClass))
                 yield return $"valueFromThreats is only read by Target friendly, not {workerClass.Name}";
             else if (valueFromThreats != AbilityAIThreatValue.None && (fireDanger || minPain > 0f || auraKinds != AbilityAITargetKinds.None))
@@ -3176,6 +3183,11 @@ namespace AbilityAI
         public static int MaxDeployedNear = DefaultMaxDeployedNear;
         /// <summary>Deploy rules on abilities (summons), every caster: the same limit for each thing an ability puts on the
         /// map. Summoned creatures last a while and run at the enemy, so a few of each can be about at once.</summary>
+        /// <summary>Buffs (Self buff, Area friendly, Target friendly on the caster) wait for an enemy within this many
+        /// tiles of the caster unless it is fighting already, so a buff isn't spent on the walk in. 0 = no limit.
+        /// Every caster. A rule's enemyWithin overrides it.</summary>
+        public const int DefaultBuffEnemyRange = 25;
+        public static int BuffEnemyRange = DefaultBuffEnemyRange;
         public const int DefaultMaxSummonedNear = 3;
         public static int MaxSummonedNear = DefaultMaxSummonedNear;
         /// <summary>Barrier rules (AbilityAIBarrier), every caster: raised once this many shooters outside it aim at pawns
@@ -3247,6 +3259,7 @@ namespace AbilityAI
                     GroupLinkKeep = false;
                     MaxDeployedNear = DefaultMaxDeployedNear;
                     MaxSummonedNear = DefaultMaxSummonedNear;
+                    BuffEnemyRange = DefaultBuffEnemyRange;
                     RemoteShieldEnemies = false;
                     DynamicPriority = true;
                     PriorityPerValue = DefaultPriorityPerValue;
@@ -3379,6 +3392,8 @@ namespace AbilityAI
             MaxDeployedNear = Mathf.Clamp(MaxDeployedNear, 1, 6);
             Scribe_Values.Look(ref MaxSummonedNear, "abilityAI_maxSummonedNear", DefaultMaxSummonedNear);
             MaxSummonedNear = Mathf.Clamp(MaxSummonedNear, 1, 10);
+            Scribe_Values.Look(ref BuffEnemyRange, "abilityAI_buffEnemyRange", DefaultBuffEnemyRange);
+            BuffEnemyRange = Mathf.Clamp(BuffEnemyRange, 0, 60);
             Scribe_Values.Look(ref DebugLog, "abilityAI_debugLog", false);
         }
 
@@ -3434,6 +3449,10 @@ namespace AbilityAI
             list.Label("AAI_MinGap".Translate(MinGapSeconds.ToString("0.#")));
             MinGapSeconds = Mathf.Round(list.Slider(MinGapSeconds, 0f, 30f) * 2f) / 2f;
             Hint(list, "AAI_MinGap_Desc");
+            list.Gap();
+            list.Label(BuffEnemyRange > 0 ? "AAI_BuffEnemyRange".Translate(BuffEnemyRange) : "AAI_BuffEnemyRange_Off".Translate(),
+                -1f, "AAI_BuffEnemyRange_Tip".Translate());
+            BuffEnemyRange = Mathf.RoundToInt(list.Slider(BuffEnemyRange, 0f, 60f));
             Section(list, "AAI_Section_DynamicPriority");
             list.CheckboxLabeled("AAI_DynamicPriority".Translate(), ref DynamicPriority, "AAI_DynamicPriority_Tip".Translate());
             if (DynamicPriority)

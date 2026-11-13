@@ -146,6 +146,9 @@
   <AAI_Section_Deploy>Turret packs</AAI_Section_Deploy>
   <AAI_MaxDeployedNear>At most {0} deployed turrets per side within a turret's range</AAI_MaxDeployedNear>
   <AAI_Section_Summon>Summons</AAI_Section_Summon>
+  <AAI_BuffEnemyRange>Buffs wait for an enemy within {0} tiles</AAI_BuffEnemyRange>
+  <AAI_BuffEnemyRange_Off>Buffs go on as soon as a fight starts</AAI_BuffEnemyRange_Off>
+  <AAI_BuffEnemyRange_Tip>Buffs a pawn puts on itself (Focus, Blade focus, Fire shield on itself) and buffs on allies around it (Battle meditation, Combat command) wait until an enemy is this close to the caster, so they don't run out on the walk in. Your drafted pawns count as fighting whenever an enemy is on the map, and raiders do from the moment they set off toward you. A pawn already shooting, being shot or attacking casts them at any distance. Heals and help for an ally in pain or on fire don't wait. Applies to every pawn, yours and other factions'. Set to 0 for no limit.</AAI_BuffEnemyRange_Tip>
   <AAI_MaxSummonedNear>At most {0} of each summoned creature per side near the caster</AAI_MaxSummonedNear>
   <AAI_MaxSummonedNear_Tip>A pawn set to autocast a summon (Alpha Animals' Black Hive insects and eyelings) holds it while this many creatures of that kind on its side already stand within 20 tiles of it, downed ones not counted, or are being summoned there by its mates. Summoned creatures last a day, so they carry over from one fight to the next. Each lands at least 4 tiles from the others. Eyeling horde makes 8 eyelings at once and counts against the same limit as Summon eyeling. Applies to every pawn, yours and other factions'.</AAI_MaxSummonedNear_Tip>
   <AAI_Section_DynamicPriority>Dynamic priority</AAI_Section_DynamicPriority>

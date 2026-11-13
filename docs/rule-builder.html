@@ -376,6 +376,8 @@ const FIELDS = [
     doc: "Targeted: nobody of the caster's side and no friendly building within this many tiles of the line from the caster to where it lands, for a dash that harms what it passes." },
   { n: "unlessCasterHas", t: "def", d: null, w: "*", defType: "HediffDef", g: "Any rule",
     doc: "Not while the caster has this hediff: an aura or channel a second cast would only restart." },
+  { n: "enemyWithin", t: "float", d: "-1", w: ["SelfBuff", "AoEFriendly", "TargetFriendly"],
+    doc: "Wait until an enemy is this near the caster, unless the caster is fighting already, so a buff isn't spent on the walk in. -1 = the player's setting (default 25), 0 = no limit. Area friendly: not for heals (health). Target friendly: only when the caster buffs itself on the fighting trigger." },
   { n: "startsFires", t: "bool", d: "false", w: DRIVER, g: "Any rule",
     doc: "The ability sets fires, so an enemy holding it is a fire threat to fireDanger rules. One rule of the ability is enough; its radius is how far the fire spreads past the aim." },
   { n: "fireDanger", t: "bool", d: "false", w: ["TargetFriendly"],

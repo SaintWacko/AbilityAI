@@ -31,9 +31,11 @@ namespace AbilityAI
 
         /// <summary>Fighting right now: has an enemy target, an attack job, shot at or is aiming at an enemy pawn or
         /// active turret, or was hurt or attacked recently.</summary>
-        public static bool Fighting(AbilityAIContext ctx, Pawn p)
+        public static bool Fighting(AbilityAIContext ctx, Pawn p) => p == ctx.pawn ? ctx.InCombat : FightsNow(ctx, p);
+
+        /// <summary>Fighting's tests for an ally, asked of any pawn: what it is doing, not whether a fight is on.</summary>
+        public static bool FightsNow(AbilityAIContext ctx, Pawn p)
         {
-            if (p == ctx.pawn) return ctx.InCombat;
             var mind = p.mindState;
             if (mind == null) return false;
             if (mind.enemyTarget != null) return true;
@@ -403,6 +405,9 @@ namespace AbilityAI
                 if (fire <= 0f) return false;
             }
             else if (ext.minPain > 0f ? pain < ext.minPain : !TargetingUtil.Fighting(ctx, a)) return false;
+            // The caster counts as fighting whenever a fight is on (drafted, walking at an enemy), so a buff on itself
+            // waits for an enemy near, as Self buff does; an ally only counts once it shoots or is hit
+            else if (a == ctx.pawn && ext.minPain <= 0f && !AbilityAIUtility.BuffInReach(ctx, ext)) return false;
             if (ext.avoidFireDanger && AbilityAIFire.Danger(ctx, a) > 0f) return false;
             return AbilityAIUtility.AuraWorthIt(ctx, ability, ext, a);
         }

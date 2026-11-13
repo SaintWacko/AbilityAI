@@ -657,6 +657,18 @@ namespace AbilityAI
             return t.HostileTo(pawn);
         }
 
+        /// <summary>A buff may go on now: no limit (the rule's enemyWithin, else BuffEnemyRange, 0), an enemy within it,
+        /// or the caster fighting already (an enemy target, an attack, a shot or a hit lately), which a sniper at 40
+        /// tiles makes as real as one at 10. Without it a drafted colonist, in a fight whenever an enemy is on the map,
+        /// and a raider walking in from the edge spent their buffs before the fight reached them.</summary>
+        public static bool BuffInReach(AbilityAIContext ctx, AbilityAIExtension ext)
+        {
+            float r = ext.enemyWithin >= 0f ? ext.enemyWithin : AbilityAISettings.BuffEnemyRange;
+            if (r <= 0f) return true;
+            if (ctx.NearestEnemy(out float d) != null && d <= r * r) return true;
+            return TargetingUtil.FightsNow(ctx, ctx.pawn);
+        }
+
         /// <summary>Running away: panicking, on a flee job, or leaving the map while fighting.</summary>
         public static bool IsFleeing(AbilityAIContext ctx)
         {
@@ -992,11 +1004,16 @@ namespace AbilityAI
 
         public override bool UsesApproachCell => true;
 
+        // A heal answers wounds already taken, and a rule cast in or out of a fight (combat Any) has no enemy to wait
+        // for; a combat buff waits for the enemy to come near (BuffInReach)
+        private bool WaitsForEnemy => ext.health == AbilityAIHealth.None && Combat == AbilityAICombat.InCombat;
+
         public override bool TryFindApproachCell(AbilityAIContext ctx, AIAbility ability, out IntVec3 cell, out int expected)
         {
             cell = IntVec3.Invalid;
             expected = 0;
             if (!AbilityAIUtility.IsSelfCast(ability)) return false;
+            if (WaitsForEnemy && !AbilityAIUtility.BuffInReach(ctx, ext)) return false;
             float radius = AbilityAIUtility.Radius(ability, ext);
             float r2 = radius * radius;
             HediffDef hediff = AbilityAIUtility.Hediff(ability, ext);
@@ -1102,6 +1119,7 @@ namespace AbilityAI
         public override bool TryFindTarget(AbilityAIContext ctx, AIAbility ability, out LocalTargetInfo target, out LocalTargetInfo dest)
         {
             target = dest = LocalTargetInfo.Invalid;
+            if (WaitsForEnemy && !AbilityAIUtility.BuffInReach(ctx, ext)) return false;
             float radius = AbilityAIUtility.Radius(ability, ext);
             float r2 = radius * radius;
             HediffDef hediff = AbilityAIUtility.Hediff(ability, ext);
@@ -1210,6 +1228,7 @@ namespace AbilityAI
             if (AbilityAIUtility.Has(ctx.pawn, AbilityAIUtility.Hediff(ability, ext))) return false;
             float reach = ext.maxRange >= 0f ? ext.maxRange : 30f;
             if (ctx.NearestEnemy(out float d) == null || d > reach * reach) return false;
+            if (!AbilityAIUtility.BuffInReach(ctx, ext)) return false;
             if (!AbilityAIUtility.AuraWorthIt(ctx, ability, ext, ctx.pawn)) return false;
             target = ctx.pawn;
             return true;

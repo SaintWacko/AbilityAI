@@ -1677,6 +1677,8 @@ namespace AbilityAI
             if (state != null && state.approachJobId >= 0 && cur != null && cur.loadID == state.approachJobId) return true;
             // A melee attack order is a move too, but a leap at its target only shortens it (Evaluate tries nothing else)
             if (IsCharging(pawn)) return true;
+            // Search and Destroy's walks and attacks are its AI's, not the player's: a cast may break in as for an NPC
+            if (AbilityAISearchAndDestroy.MayBreakIn(pawn, cur)) return true;
             if (pawn.pather != null && pawn.pather.Moving) return false;
             JobDef job = cur?.def;
             return job == null || job == JobDefOf.Wait_Combat || job == JobDefOf.Wait || job == JobDefOf.Wait_MaintainPosture
@@ -2026,6 +2028,8 @@ namespace AbilityAI
             if (!player)
                 return pawn.Drafted ? "drafted" : $"in a mental state ({pawn.MentalStateDef?.defName})";
             if (pawn.InMentalState) return $"in a mental state ({pawn.MentalStateDef.defName})";
+            if (pawn.Drafted && !AbilityAISettings.SearchAndDestroyCasts && pawn.CurJob?.playerForced != true && AbilityAISearchAndDestroy.On(pawn))
+                return "on Search and Destroy, and casting while it moves or attacks is off";
             if (pawn.Drafted && AbilityAISettings.ChargeGapClose && pawn.CurJob?.def == JobDefOf.AttackMelee && !pawn.CurJob.playerForced)
                 return "on a melee attack the player didn't order";
             if (pawn.Drafted)
@@ -2738,7 +2742,8 @@ namespace AbilityAI
         {
             Job cur = pawn.CurJob;
             // VEF's cast job marks itself player-forced while it runs, so our own cast doesn't count as an order
-            if (!player || !pawn.Spawned || !pawn.Drafted || (cur != null && cur.playerForced && !IsOwnCast(pawn, out _)))
+            if (!player || !pawn.Spawned || !pawn.Drafted || (cur != null && cur.playerForced && !IsOwnCast(pawn, out _))
+                || AbilityAISearchAndDestroy.On(pawn))
             {
                 ClearHome(state);
                 return;
@@ -2882,7 +2887,8 @@ namespace AbilityAI
             state.approachExpected = expected;
             state.approachDef = claim.IsValid ? a.Def : null;
             state.approachGoal = claim;
-            if (player)
+            // Search and Destroy decides where its pawns stand: no walk back (AbilityAISearchAndDestroy)
+            if (player && !AbilityAISearchAndDestroy.On(pawn))
             {
                 ClearHome(state);
                 state.home = pawn.Position;
@@ -3039,6 +3045,9 @@ namespace AbilityAI
         /// <summary>The pawn Perspective Shift has under direct control gets no autocast, menu or limits gizmo
         /// (AbilityAIPerspectiveShift). Its modes are kept.</summary>
         public static bool PerspectiveShiftOff = true;
+        /// <summary>A pawn on Search and Destroy may cast while that mod walks it toward enemies or has it attacking
+        /// (AbilityAISearchAndDestroy).</summary>
+        public static bool SearchAndDestroyCasts = true;
         /// <summary>Better Autocasting for VPE decides the colonists' psycasts both mods have rules for (default: Ability
         /// AI does).</summary>
         public static bool BetterAutocastOwns;
@@ -3216,7 +3225,8 @@ namespace AbilityAI
                     NpcIdleIntervalTicks = DefaultNpcIdleIntervalTicks;
                     break;
                 case Tab.YourPawns:
-                    PlayerAutocast = UndraftedAutocast = ShowMarker = ChargeGapClose = RecastTrackNewCasts = GatherWaitPlayer = PerspectiveShiftOff = true;
+                    PlayerAutocast = UndraftedAutocast = ShowMarker = ChargeGapClose = RecastTrackNewCasts = GatherWaitPlayer = PerspectiveShiftOff
+                        = SearchAndDestroyCasts = true;
                     ReturnToCover = false;
                     RecastAt = DefaultRecastAt;
                     ZoneEnchantUpTo = DefaultZoneEnchantUpTo;
@@ -3266,6 +3276,7 @@ namespace AbilityAI
             Scribe_Values.Look(ref ReturnToCover, "abilityAI_returnToCover", false);
             Scribe_Values.Look(ref ChargeGapClose, "abilityAI_chargeGapClose", true);
             Scribe_Values.Look(ref PerspectiveShiftOff, "abilityAI_perspectiveShiftOff", true);
+            Scribe_Values.Look(ref SearchAndDestroyCasts, "abilityAI_searchAndDestroyCasts", true);
             Scribe_Values.Look(ref BetterAutocastOwns, "abilityAI_betterAutocastOwns", false);
             Scribe_Values.Look(ref RecastTrackNewCasts, "abilityAI_recastTrackNewCasts", true);
             Scribe_Values.Look(ref RecastAt, "abilityAI_recastAt", DefaultRecastAt);
@@ -3521,6 +3532,8 @@ namespace AbilityAI
                 list.CheckboxLabeled("AAI_GatherWait".Translate(), ref GatherWaitPlayer, "AAI_GatherWaitPlayer_Tip".Translate());
             if (AbilityAIPerspectiveShift.Loaded)
                 list.CheckboxLabeled("AAI_PerspectiveShiftOff".Translate(), ref PerspectiveShiftOff, "AAI_PerspectiveShiftOff_Tip".Translate());
+            if (AbilityAISearchAndDestroy.Loaded)
+                list.CheckboxLabeled("AAI_SearchAndDestroyCasts".Translate(), ref SearchAndDestroyCasts, "AAI_SearchAndDestroyCasts_Tip".Translate());
             Section(list, "AAI_Section_Undrafted");
             list.CheckboxLabeled("AAI_UndraftedAutocast".Translate(), ref UndraftedAutocast, "AAI_UndraftedAutocast_Tip".Translate());
             if (UndraftedAutocast)

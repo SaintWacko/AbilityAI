@@ -658,8 +658,8 @@ namespace AbilityAI
         }
 
         /// <summary>A buff may go on now: no limit (the rule's enemyWithin, else BuffEnemyRange, 0), an enemy within it,
-        /// or the caster fighting already (an attack, a shot, its aim or a hit lately, or an enemy target within the
-        /// limit): being shot by a sniper 40 tiles off is a fight. Without it a drafted colonist, in a fight whenever an
+        /// or the caster fighting already (a shot, its aim or a hit lately, or an enemy target or attack order within
+        /// the limit): being shot by a sniper 40 tiles off is a fight. Without it a drafted colonist, in a fight whenever an
         /// enemy is on the map, and a raider walking in from the edge spent their buffs before the fight reached them.
         /// Self buff tests its maxRange first, so there the nearer of the two counts.</summary>
         public static float BuffRange(AbilityAIExtension ext) => ext.enemyWithin >= 0f ? ext.enemyWithin : AbilityAISettings.BuffEnemyRange;

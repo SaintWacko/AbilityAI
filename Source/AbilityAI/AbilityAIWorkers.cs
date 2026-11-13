@@ -251,8 +251,8 @@ namespace AbilityAI
         /// <summary>A ranged enemy (mechs and animals by their own verbs) aiming at this pawn (AimTarget).</summary>
         public static bool AimsAt(Pawn e, Pawn pawn) => AbilityAIContext.FightsAtRange(e) && AimTarget(e) == pawn;
 
-        /// <summary>Who a pawn is attacking: its fight target, else the target of an attack job, both only within its
-        /// ranged reach (RangedReach), else what its stance is aimed at (a shot's warmup or cooldown, or an ability's).
+        /// <summary>Who a ranged pawn is shooting at: its fight target, else the target of an attack job, both only within
+        /// its ranged reach (RangedReachSq, 0 for a melee pawn, so callers gate on FightsAtRange), else what its stance is aimed at (a shot's warmup or cooldown, or an ability's).
         /// Other jobs (kidnapping, stripping) don't count.</summary>
         public static Thing AimTarget(Pawn e)
         {
@@ -261,7 +261,7 @@ namespace AbilityAI
             // shot: run 15 had raiders raising ice walls, skipbarriers and smoke 100 tiles from the colonists
             float reachSq = -1f;
             Thing t = e.mindState?.enemyTarget;
-            if (t != null && t.Spawned)
+            if (t != null && t.Spawned && t.Map == e.Map)
             {
                 reachSq = RangedReachSq(e);
                 if ((t.Position - e.Position).LengthHorizontalSquared <= reachSq) return t;
@@ -270,7 +270,7 @@ namespace AbilityAI
             if (job != null && (job.def == JobDefOf.AttackStatic || job.def == JobDefOf.AttackMelee))
             {
                 Thing jt = job.targetA.Thing;
-                if (jt != null && jt.Spawned)
+                if (jt != null && jt.Spawned && jt.Map == e.Map)
                 {
                     if (reachSq < 0f) reachSq = RangedReachSq(e);
                     if ((jt.Position - e.Position).LengthHorizontalSquared <= reachSq) return jt;

@@ -251,17 +251,55 @@ namespace AbilityAI
         /// <summary>A ranged enemy (mechs and animals by their own verbs) aiming at this pawn (AimTarget).</summary>
         public static bool AimsAt(Pawn e, Pawn pawn) => AbilityAIContext.FightsAtRange(e) && AimTarget(e) == pawn;
 
-        /// <summary>Who a pawn is attacking: its fight target, else the target of an attack job, else what its stance is
-        /// aimed at (a shot's warmup or cooldown, or an ability's). Other jobs (kidnapping, stripping) don't count.</summary>
+        /// <summary>Who a pawn is attacking: its fight target, else the target of an attack job, both only within its
+        /// ranged reach (RangedReach), else what its stance is aimed at (a shot's warmup or cooldown, or an ability's).
+        /// Other jobs (kidnapping, stripping) don't count.</summary>
         public static Thing AimTarget(Pawn e)
         {
+            // A fight target is picked from far off: raiders on an assault take one up to 65 tiles away, and Search and
+            // Destroy gives a drafted colonist one as soon as it sees it. Out of reach it is a pawn on its way, not a
+            // shot: run 15 had raiders raising ice walls, skipbarriers and smoke 100 tiles from the colonists
+            float reachSq = -1f;
             Thing t = e.mindState?.enemyTarget;
-            if (t != null) return t;
+            if (t != null && t.Spawned)
+            {
+                reachSq = RangedReachSq(e);
+                if ((t.Position - e.Position).LengthHorizontalSquared <= reachSq) return t;
+            }
             var job = e.CurJob;
-            if (job != null && (job.def == JobDefOf.AttackStatic || job.def == JobDefOf.AttackMelee)) return job.targetA.Thing;
+            if (job != null && (job.def == JobDefOf.AttackStatic || job.def == JobDefOf.AttackMelee))
+            {
+                Thing jt = job.targetA.Thing;
+                if (jt != null && jt.Spawned)
+                {
+                    if (reachSq < 0f) reachSq = RangedReachSq(e);
+                    if ((jt.Position - e.Position).LengthHorizontalSquared <= reachSq) return jt;
+                }
+            }
             // A drafted colonist firing on its own (JobDriver_Wait's auto-attack) sets neither: only its stance knows.
             // Without this no NPC ever counted a drafted colonist as aiming at it (run 15's tunneler never smoked).
             return e.TargetCurrentlyAimingAt.Thing;
+        }
+
+        /// <summary>The squared range of the pawn's ranged attack: its primary weapon's verb, or for a pawn without one
+        /// (animals, some mechs) the longest ranged verb it has; 0 when it has none.</summary>
+        public static float RangedReachSq(Pawn e)
+        {
+            float range = 0f;
+            var primary = e.equipment?.PrimaryEq;
+            if (primary != null)
+            {
+                var v = primary.PrimaryVerb;
+                if (v != null && !v.IsMeleeAttack) range = v.EffectiveRange;
+            }
+            else
+            {
+                var verbs = e.verbTracker?.AllVerbs;
+                if (verbs != null)
+                    for (int i = 0; i < verbs.Count; i++)
+                        if (!verbs[i].IsMeleeAttack) range = Mathf.Max(range, verbs[i].EffectiveRange);
+            }
+            return range * range;
         }
 
         /// <summary>Standing next to the caster or anyone on its side (Friendlies, and allies in a hostile break), so

@@ -656,7 +656,8 @@ namespace AbilityAI
         /// <summary>Not while the caster has this hediff: an aura or channel the ability gives the caster alone, which a
         /// second cast would only restart (Luminis' Radiant beacon).</summary>
         public HediffDef unlessCasterHas;
-        /// <summary>Self buff, Area friendly (not a heal) and Target friendly's fighting trigger: wait for an enemy within this
+        /// <summary>Self buff, Area friendly (in combat, not a heal) and Target friendly's fighting trigger (allies' enemy
+        /// targets and attack orders count only within it too): wait for an enemy within this
         /// many tiles of the caster, unless the caster is fighting already. -1 = the setting (BuffEnemyRange), 0 = no
         /// limit, for a buff long enough to be worth putting on far out.</summary>
         public float enemyWithin = -1f;
@@ -3181,13 +3182,14 @@ namespace AbilityAI
         /// or on the way within its reach of the caster. 1 sends one turret out as a distraction; more add firepower.</summary>
         public const int DefaultMaxDeployedNear = 1;
         public static int MaxDeployedNear = DefaultMaxDeployedNear;
-        /// <summary>Deploy rules on abilities (summons), every caster: the same limit for each thing an ability puts on the
-        /// map. Summoned creatures last a while and run at the enemy, so a few of each can be about at once.</summary>
-        /// <summary>Buffs (Self buff, Area friendly, Target friendly's fighting trigger) wait for an enemy within this many
-        /// tiles of the caster unless it is fighting already, so a buff isn't spent on the walk in. 0 = no limit.
-        /// Every caster. A rule's enemyWithin overrides it.</summary>
+        /// <summary>Buffs (Self buff, in-combat Area friendly, Target friendly's fighting trigger) wait for an enemy within
+        /// this many tiles of the caster unless it is fighting already, so a buff isn't spent on the walk in; an ally's
+        /// enemy target or attack order makes it a Target friendly target only within this distance of it. 0 = no
+        /// limit. Every caster. A rule's enemyWithin overrides it.</summary>
         public const int DefaultBuffEnemyRange = 40;
         public static int BuffEnemyRange = DefaultBuffEnemyRange;
+        /// <summary>Deploy rules on abilities (summons), every caster: the same limit for each thing an ability puts on the
+        /// map. Summoned creatures last a while and run at the enemy, so a few of each can be about at once.</summary>
         public const int DefaultMaxSummonedNear = 3;
         public static int MaxSummonedNear = DefaultMaxSummonedNear;
         /// <summary>Barrier rules (AbilityAIBarrier), every caster: raised once this many shooters outside it aim at pawns

@@ -116,6 +116,14 @@ AbilityAIHooks.RegisterTargetWeight(IAbilityAITargetWeight provider);
 
 How much one enemy counts toward a rule's value. Without a provider it is the pawn kind's `combatPower / 100`, and 1 for turrets and anything without a kind. Register one when your mod has its own threat model, so both mods value the same raider the same way. 1 means an ordinary enemy; Ability AI clamps the answer to [1, 3] (NaN counts as 1), so a weak pawn still counts as a whole target. It is asked on the main thread, at most once per target per evaluation of a caster, and only while Dynamic priority is on: answer from a cache. The first provider registered answers; one that throws is logged once and dropped for the session.
 
+### Engaged
+
+```csharp
+AbilityAIHooks.RegisterEngaged(Func<Pawn, bool> isEngaged);
+```
+
+Whether a pawn is in a fight, by your mod's own reckoning. Rules with a combat mode of `InCombat` (the default for most workers, buffs included) only pass while the caster is in combat, and Ability AI decides that from what vanilla leaves behind: an enemy target, a recent hit or attack, a combat wait or cover job, being drafted with enemies on the map, or (setting "Count walking at an enemy as fighting") a Goto aimed at a hostile thing. A pawn your arbiter moves on its own jobs may show none of those while it advances. Your answer is asked only when all of them say no, so `true` adds a fight and can never remove one. Any `true` wins; one that throws is logged once and dropped for the session. It can be asked once per evaluated pawn, on the main thread: keep it to field reads.
+
 In dev mode the action "Ability AI > Job owner test" registers a stand-in owner that owns every pawn and either starts nothing or starts the first candidate it is offered.
 
 ## Telling Ability AI about your effect comp

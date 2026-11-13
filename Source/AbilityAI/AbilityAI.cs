@@ -1767,7 +1767,7 @@ namespace AbilityAI
             JobDef job = pawn.CurJobDef;
             return job != null && (job == JobDefOf.Wait_Combat || job == JobDefOf.AttackMelee || job == JobDefOf.AttackStatic
                 || job == JobDefOf.PredatorHunt || job == JobDefOf.Flee || job == JobDefOf.FleeAndCower
-                || AbilityAICombatAI.IsCoverJob(job) || AbilityAIUtility.WalksAtEnemy(pawn));
+                || AbilityAICombatAI.IsCoverJob(job) || AbilityAIUtility.WalksAtEnemy(pawn)) || AbilityAIHooks.Engaged(pawn);
         }
 
         /// <summary>Whether this player pawn fights back while undrafted: a colonist or colony subhuman with the

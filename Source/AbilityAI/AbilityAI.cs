@@ -75,6 +75,35 @@ namespace AbilityAI
         /// session.</summary>
         public static void RegisterTargetWeight(IAbilityAITargetWeight provider) => AbilityAIScore.Register(provider);
 
+        private static readonly List<Func<Pawn, bool>> engaged = new List<Func<Pawn, bool>>();
+
+        /// <summary>A mod's own idea of whether a pawn is in a fight (a job owner moving its pawns on its own jobs, which
+        /// AbilityAIContext.InCombat can't read). Asked only when InCombat's own tests all say no, so a true adds a
+        /// fight Ability AI didn't see and can never take one away. Any true wins; one that throws is dropped for the
+        /// session. Keep it to field reads: it can be asked once per evaluated pawn.</summary>
+        public static void RegisterEngaged(Func<Pawn, bool> isEngaged)
+        {
+            if (isEngaged != null && !engaged.Contains(isEngaged)) engaged.Add(isEngaged);
+        }
+
+        internal static bool Engaged(Pawn pawn)
+        {
+            for (int i = 0; i < engaged.Count; i++)
+            {
+                try
+                {
+                    if (engaged[i](pawn)) return true;
+                }
+                catch (Exception e)
+                {
+                    Log.ErrorOnce($"[Ability AI] engaged check {engaged[i].Method.DeclaringType?.FullName}.{engaged[i].Method.Name} threw, so it is dropped for this session: {e}", engaged[i].Method.GetHashCode() ^ 0x3E6);
+                    engaged.RemoveAt(i);
+                    i--;
+                }
+            }
+            return false;
+        }
+
         internal static bool Owned(Pawn pawn)
         {
             for (int i = 0; i < owners.Count; i++)
@@ -1054,7 +1083,8 @@ namespace AbilityAI
                     bool holding = drafted || job == JobDefOf.Wait_Combat || AbilityAICombatAI.IsCoverJob(job);
                     inCombat = (holding && Enemies.Count > 0) || EnemyTarget != null
                         || (mind != null && (tick - mind.lastHarmTick < RecentTicks || tick - mind.lastAttackTargetTick < RecentTicks
-                            || (mind.lastRangedHarmTick > 0 && tick - mind.lastRangedHarmTick < RecentTicks)));
+                            || (mind.lastRangedHarmTick > 0 && tick - mind.lastRangedHarmTick < RecentTicks)))
+                        || AbilityAIUtility.WalksAtEnemy(pawn) || AbilityAIHooks.Engaged(pawn);
                     combatKnown = true;
                 }
                 return inCombat;
@@ -1737,7 +1767,7 @@ namespace AbilityAI
             JobDef job = pawn.CurJobDef;
             return job != null && (job == JobDefOf.Wait_Combat || job == JobDefOf.AttackMelee || job == JobDefOf.AttackStatic
                 || job == JobDefOf.PredatorHunt || job == JobDefOf.Flee || job == JobDefOf.FleeAndCower
-                || AbilityAICombatAI.IsCoverJob(job));
+                || AbilityAICombatAI.IsCoverJob(job) || AbilityAIUtility.WalksAtEnemy(pawn));
         }
 
         /// <summary>Whether this player pawn fights back while undrafted: a colonist or colony subhuman with the
@@ -3135,6 +3165,9 @@ namespace AbilityAI
         public static bool NpcBaseWrecking;
         /// <summary>Other factions may use gear that is used up (lances, low-shield, turret and deadlife packs).</summary>
         public static bool NpcSingleUseItems = true;
+        /// <summary>Another faction's pawn walking at a hostile counts as in a fight (AbilityAIUtility.WalksAtEnemy), so it
+        /// buffs on the way in as the player's drafted pawns do.</summary>
+        public static bool NpcWalkInCombat = true;
         /// <summary>Deploy rules (turret packs), every caster: how many of a deployed thing one faction may have standing
         /// or on the way within its reach of the caster. 1 sends one turret out as a distraction; more add firepower.</summary>
         public const int DefaultMaxDeployedNear = 1;
@@ -3221,7 +3254,7 @@ namespace AbilityAI
                 case Tab.OtherFactions:
                     Hostiles = NonHostiles = Animals = Mechs = Approach = Unclaimed = GatherWaitNpcs = true;
                     NpcInstantKill = NpcMaiming = NpcBaseWrecking = false;
-                    NpcSingleUseItems = true;
+                    NpcSingleUseItems = NpcWalkInCombat = true;
                     NpcIdleIntervalTicks = DefaultNpcIdleIntervalTicks;
                     break;
                 case Tab.YourPawns:
@@ -3286,6 +3319,7 @@ namespace AbilityAI
             Scribe_Values.Look(ref NpcMaiming, "abilityAI_npcMaiming", false);
             Scribe_Values.Look(ref NpcBaseWrecking, "abilityAI_npcBaseWrecking", false);
             Scribe_Values.Look(ref NpcSingleUseItems, "abilityAI_npcSingleUseItems", true);
+            Scribe_Values.Look(ref NpcWalkInCombat, "abilityAI_npcWalkInCombat", true);
             Scribe_Values.Look(ref NpcIdleIntervalTicks, "abilityAI_npcIdleIntervalTicks", DefaultNpcIdleIntervalTicks);
             NpcIdleIntervalTicks = Mathf.Clamp(NpcIdleIntervalTicks, 30, 600);
             RecastAt = Mathf.Clamp(RecastAt, 0f, 0.5f);
@@ -3499,6 +3533,7 @@ namespace AbilityAI
             list.CheckboxLabeled("AAI_Unclaimed".Translate(), ref Unclaimed, "AAI_Unclaimed_Tip".Translate());
             Hint(list, "AAI_Unclaimed_Desc");
             list.CheckboxLabeled("AAI_Approach".Translate(), ref Approach, "AAI_Approach_Tip".Translate());
+            list.CheckboxLabeled("AAI_NpcWalkInCombat".Translate(), ref NpcWalkInCombat, "AAI_NpcWalkInCombat_Tip".Translate());
             list.Label("AAI_NpcIdleInterval".Translate(NpcIdleIntervalTicks, (NpcIdleIntervalTicks / 60f).ToString("0.#")),
                 -1f, "AAI_NpcIdleInterval_Tip".Translate());
             NpcIdleIntervalTicks = Mathf.RoundToInt(list.Slider(NpcIdleIntervalTicks, 30f, 600f) / 10f) * 10;

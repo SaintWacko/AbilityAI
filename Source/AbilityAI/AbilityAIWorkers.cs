@@ -642,6 +642,21 @@ namespace AbilityAI
             }
         }
 
+        /// <summary>Another faction's pawn walking at something hostile to it (NpcWalkInCombat): vanilla's
+        /// JobGiver_AIGotoNearestHostile, what an assault raider is on until a target in sight stops the walk. It sets
+        /// no enemy target, so without this the raider counted as out of the fight for its whole walk in, while the
+        /// player's drafted pawns count every enemy on the map. A few field reads and one HostileTo, and only on a Goto
+        /// at a thing.</summary>
+        public static bool WalksAtEnemy(Pawn pawn)
+        {
+            if (!AbilityAISettings.NpcWalkInCombat) return false;
+            var job = pawn.CurJob;
+            if (job == null || job.def != JobDefOf.Goto || !(job.targetA.Thing is Thing t)) return false;
+            if (pawn.Faction != null && pawn.Faction.IsPlayer) return false;
+            if (!t.Spawned || t.Map != pawn.Map || (t is Pawn p && (p.Dead || p.Downed))) return false;
+            return t.HostileTo(pawn);
+        }
+
         /// <summary>Running away: panicking, on a flee job, or leaving the map while fighting.</summary>
         public static bool IsFleeing(AbilityAIContext ctx)
         {

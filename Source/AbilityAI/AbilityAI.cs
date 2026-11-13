@@ -3186,7 +3186,7 @@ namespace AbilityAI
         /// <summary>Buffs (Self buff, Area friendly, Target friendly on the caster) wait for an enemy within this many
         /// tiles of the caster unless it is fighting already, so a buff isn't spent on the walk in. 0 = no limit.
         /// Every caster. A rule's enemyWithin overrides it.</summary>
-        public const int DefaultBuffEnemyRange = 25;
+        public const int DefaultBuffEnemyRange = 40;
         public static int BuffEnemyRange = DefaultBuffEnemyRange;
         public const int DefaultMaxSummonedNear = 3;
         public static int MaxSummonedNear = DefaultMaxSummonedNear;

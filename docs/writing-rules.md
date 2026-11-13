@@ -381,7 +381,7 @@ An area buff over allies (Battle Cry). Self-cast abilities centre on the caster,
 | `health` | | Only allies with one of these conditions count (see Recovery). |
 | `avoidEnemies` | false | No centre with an enemy inside the radius, for an effect that reaches whoever stands there. |
 | `anchorThings`, `anchorCorpses` | | Targeted only: centre on these things instead of on allies. |
-| `enemyWithin` | the setting (25) | Without `health` and in combat only: wait until an enemy is this near the caster, unless the caster is fighting already, so the buff isn't spent on the walk in. 0 = no limit. |
+| `enemyWithin` | the setting (40) | Without `health` and in combat only: wait until an enemy is this near the caster, unless the caster is fighting already, so the buff isn't spent on the walk in. 0 = no limit. |
 
 ```xml
 <!-- VPE's Shield animals (Patches/AbilityAI_VPE.xml): two or more of the caster's animals in the fight -->
@@ -399,8 +399,8 @@ A buff the caster puts on itself (Blade focus, Adrenaline rush). Cast while an e
 
 | Field | Default | What it does |
 |---|---|---|
-| `maxRange` | 30 | How near the nearest enemy must be. Here it is not the ability's range, which a self-cast doesn't have. |
-| `enemyWithin` | the setting (25) | Also wait for an enemy this near, unless the caster is fighting already (an enemy target, an attack, a shot or a hit lately). With `maxRange` the nearer of the two wins while the caster isn't fighting. 0 = no limit, `maxRange` alone. |
+| `maxRange` | `enemyWithin` | How near the nearest enemy must be, fighting or not: for a buff that is only worth it up close (a melee buff at 12). Here it is not the ability's range, which a self-cast doesn't have. Left out, the buff waits as every buff does (`enemyWithin`, else the player's setting, default 40). |
+| `enemyWithin` | the setting (40) | Also wait for an enemy this near, unless the caster is fighting already (an enemy target, an attack, a shot or a hit lately). With `maxRange` set, the nearer of the two wins while the caster isn't fighting. 0 = no limit: `maxRange` alone, or without it any enemy on the map. |
 | `auraKinds` | | For a buff that is an aura hitting whatever comes near its bearer: only while enemies of these kinds are near the caster. `Turret` counts enemy turrets. |
 | `auraMin` | 1 | With `auraKinds`: how many of them must be within `radius`. |
 | `radius` | | Required with `auraKinds`: the aura's reach, which is rarely the ability's own. |
@@ -432,7 +432,7 @@ A buff on one ally or the caster (Focus). Allies in range without the ability's 
 | `avoidFireDanger` | false | Never an ally in fire danger (as for `fireDanger`), for a buff that makes its bearer burn worse (Alpha Animals' Fungal skin). |
 | `valueFromThreats` | None | For allies who are only fighting: the usual choice (the caster, then nearer allies) is multiplied by 1 + the threats on each ally, so an ally under attack is picked over a nearer one who isn't, and with Dynamic priority each threat lifts the rule's priority. `All`: each ranged enemy aiming at it, a hit in the last 10 seconds, in melee 2, for a buff against damage taken (Word of protection, Fungal skin). `Melee`: 2 for each enemy attacking it in melee from beside it, for a buff that only answers melee (Fire shield and Ice shield, which punish melee attackers). Leave it out for a buff that helps the ally fight (Focus). Not with `fireDanger`, `minPain` or `auraKinds`. |
 | `auraKinds`, `auraMin`, `radius`, `avoidAllies`, `allyKinds` | | As for Self buff, around the ally. |
-| `enemyWithin` | the setting (25) | On the fighting trigger, the caster as its own target: wait for an enemy this near, as Self buff does. The caster counts as fighting whenever a fight is on; an ally only once it shoots or is hit, so allies don't wait. 0 = no limit. |
+| `enemyWithin` | the setting (40) | On the fighting trigger, the caster as its own target: wait for an enemy this near, as Self buff does. The caster counts as fighting whenever a fight is on; an ally only once it shoots or is hit, so allies don't wait. 0 = no limit. |
 
 ```xml
 <!-- VPE's Static aura (Patches/AbilityAI_VPE.xml): an EMP aura, on an ally with enemy mechs, turrets or shields near and none of ours -->

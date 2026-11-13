@@ -662,9 +662,11 @@ namespace AbilityAI
         /// limit): being shot by a sniper 40 tiles off is a fight. Without it a drafted colonist, in a fight whenever an
         /// enemy is on the map, and a raider walking in from the edge spent their buffs before the fight reached them.
         /// Self buff tests its maxRange first, so there the nearer of the two counts.</summary>
+        public static float BuffRange(AbilityAIExtension ext) => ext.enemyWithin >= 0f ? ext.enemyWithin : AbilityAISettings.BuffEnemyRange;
+
         public static bool BuffInReach(AbilityAIContext ctx, AbilityAIExtension ext)
         {
-            float r = ext.enemyWithin >= 0f ? ext.enemyWithin : AbilityAISettings.BuffEnemyRange;
+            float r = BuffRange(ext);
             if (r <= 0f) return true;
             if (ctx.NearestEnemy(out float d) != null && d <= r * r) return true;
             return TargetingUtil.FightsNow(ctx, ctx.pawn, r * r);
@@ -1215,7 +1217,7 @@ namespace AbilityAI
     }
 
     /// <summary>
-    /// Self buff: cast on the caster while an enemy is within maxRange (default 30) and the caster doesn't already
+    /// Self buff: cast on the caster while an enemy is within maxRange (else BuffRange) and the caster doesn't already
     /// have the ability's hediff; with auraKinds, only when the aura would reach enough of them
     /// (AbilityAIUtility.AuraWorthIt). Cost: k distance checks.
     /// </summary>
@@ -1227,8 +1229,10 @@ namespace AbilityAI
         {
             target = dest = LocalTargetInfo.Invalid;
             if (AbilityAIUtility.Has(ctx.pawn, AbilityAIUtility.Hediff(ability, ext))) return false;
-            float reach = ext.maxRange >= 0f ? ext.maxRange : 30f;
-            if (ctx.NearestEnemy(out float d) == null || d > reach * reach) return false;
+            // Without its own maxRange a Self buff waits as every other buff does: the rule's enemyWithin, else the
+            // setting, 0 meaning any enemy on the map
+            float reach = ext.maxRange >= 0f ? ext.maxRange : AbilityAIUtility.BuffRange(ext);
+            if (ctx.NearestEnemy(out float d) == null || (reach > 0f && d > reach * reach)) return false;
             if (!AbilityAIUtility.BuffInReach(ctx, ext)) return false;
             if (!AbilityAIUtility.AuraWorthIt(ctx, ability, ext, ctx.pawn)) return false;
             target = ctx.pawn;

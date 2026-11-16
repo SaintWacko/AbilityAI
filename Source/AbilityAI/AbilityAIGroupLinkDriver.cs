@@ -204,7 +204,7 @@ namespace AbilityAI
             noLinkWhy = null;
             count = 0;
             linker = null;
-            if (!ext.linkFirst || !AbilityAIGroupLink.Any) return false;
+            if (!ext.linkFirst || !AbilityAIGroupLink.On) return false;
             bool log = AbilityAISettings.DebugLog && Prefs.DevMode;
             linker = AbilityAIGroupLink.FindLinker(pawn, collected, player, role, out bool held);
             if (linker == null)

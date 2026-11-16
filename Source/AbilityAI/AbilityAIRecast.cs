@@ -26,6 +26,8 @@ namespace AbilityAI
 
         public override bool DriverCasts => false;
 
+        protected internal override bool FeatureOn => AbilityAISettings.Recasting;
+
         public override bool TryFindTarget(AbilityAIContext ctx, AIAbility ability, out LocalTargetInfo target, out LocalTargetInfo dest)
         {
             target = dest = LocalTargetInfo.Invalid;
@@ -55,6 +57,9 @@ namespace AbilityAI
 
         /// <summary>Some ability has a Recast rule: the settings section and the work giver have something to do.</summary>
         public static bool Any => things.Count > 0;
+
+        /// <summary>Some ability has a Recast rule and recasting is switched on.</summary>
+        public static bool On => things.Count > 0 && AbilityAISettings.Recasting;
 
         internal static bool Tracks(ThingDef def) => things.Contains(def);
 
@@ -142,7 +147,7 @@ namespace AbilityAI
         /// <summary>The tooltip line for an ability with a Recast rule, or null.</summary>
         internal static string Hint(Def abilityDef)
         {
-            var rule = RuleOf(abilityDef);
+            var rule = AbilityAISettings.Recasting ? RuleOf(abilityDef) : null;
             return rule == null ? null : (string)"AAI_Recast_Hint".Translate(rule.recastThing.label);
         }
     }
@@ -459,7 +464,7 @@ namespace AbilityAI
                 }
                 return;
             }
-            if (caster == null || !AbilityAISettings.RecastTrackNewCasts || castWith.PlayerAutocastElsewhere) return;
+            if (caster == null || !AbilityAISettings.Recasting || !AbilityAISettings.RecastTrackNewCasts || castWith.PlayerAutocastElsewhere) return;
             spots.Add(new RecastSpot(thing, castWith.Def, tick));
             CompRecastSpot.Mark(thing, true);
         }
@@ -620,7 +625,7 @@ namespace AbilityAI
 
         public override IEnumerable<Gizmo> CompGetGizmosExtra()
         {
-            if (!AbilityAISettings.Enabled || !AbilityAISettings.PlayerAutocast) yield break;
+            if (!AbilityAISettings.Enabled || !AbilityAISettings.PlayerAutocast || !AbilityAISettings.Recasting) yield break;
             var spots = RecastSpots.Of(parent.Map);
             if (spots == null) yield break;
             // Kept up already, or on a map of the player's: not a pinhole on a visited settlement's map

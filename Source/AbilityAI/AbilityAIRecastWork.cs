@@ -82,7 +82,7 @@ namespace AbilityAI
         // JobGiver_Work asks this for every colonist looking for work: a map with nothing due stops at one lookup
         internal static bool MayWork(Pawn pawn)
         {
-            if (!AbilityAISettings.Enabled || !AbilityAISettings.PlayerAutocast || !AbilityAISettings.UndraftedAutocast) return false;
+            if (!AbilityAISettings.Enabled || !AbilityAISettings.PlayerAutocast || !AbilityAISettings.UndraftedAutocast || !AbilityAISettings.Recasting) return false;
             if (pawn.Drafted || pawn.Faction == null || !pawn.Faction.IsPlayer || pawn.InMentalState) return false;
             if (AbilityAIPerspectiveShift.Controlled(pawn)) return false;
             var spots = RecastSpots.Of(pawn.Map);
@@ -249,7 +249,7 @@ namespace AbilityAI
                 if (AbilityAIAutocast.ModeFor(pawn, a.Def) == AbilityAIAutocastMode.Off) continue;
                 if (!AbilityAIHooks.NotVetoed(pawn, a)) continue;
                 bool castable = a.CanCastNow && AbilityAIDriver.PsycastWithinLimits(a, LocalTargetInfo.Invalid);
-                if (!castable && !(AbilityAIHeat.Any && AbilityAIDriver.HeatBlocked(a, true))) continue;
+                if (!castable && !(AbilityAIHeat.On && AbilityAIDriver.HeatBlocked(a, true))) continue;
                 (castable ? ready : heatBlocked).Add(new Ready { ability = a, thing = rule.recastThing });
             }
         }

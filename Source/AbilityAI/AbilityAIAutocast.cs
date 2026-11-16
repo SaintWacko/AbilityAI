@@ -512,15 +512,15 @@ namespace AbilityAI
                 }));
             }
             // Markers to be cast at, from here rather than the Architect menu so it doesn't get a button per thing
-            ThingDef recastThing = AbilityAIRecast.RuleOf(def)?.recastThing;
+            ThingDef recastThing = AbilityAISettings.Recasting ? AbilityAIRecast.RuleOf(def)?.recastThing : null;
             if (recastThing != null && RecastSpots.Of(clicked.MapHeld) != null)
                 options.Add(new FloatMenuOption("AAI_RecastPlace".Translate(recastThing.label) + "...",
                     () => Find.DesignatorManager.Select(new Designator_RecastMarker(recastThing, def))));
-            if (AbilityAISpots.RuleOf(def) != null && CastSpots.Of(clicked.MapHeld) != null)
+            if (AbilityAISettings.CastMarkers && AbilityAISpots.RuleOf(def) != null && CastSpots.Of(clicked.MapHeld) != null)
                 options.Add(new FloatMenuOption("AAI_SpotPlace".Translate(def.label) + "...",
                     () => Find.DesignatorManager.Select(new Designator_CastSpot(def))));
             // The zone is shared by every caster on the map, so any caster's menu edits it
-            var zoneRule = AbilityAIZones.RuleOf(def);
+            var zoneRule = AbilityAISettings.ZoneCasting ? AbilityAIZones.RuleOf(def) : null;
             var zones = PsycastZones.Of(clicked.MapHeld);
             if (zoneRule != null && AbilityAIZones.NeedsZone(zoneRule.zoneTarget) && zones != null)
             {

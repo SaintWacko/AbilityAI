@@ -55,6 +55,10 @@ namespace AbilityAI
 
         internal static bool Any => ruleDefs.Count > 0;
 
+        /// <summary>Some item has rules and worn gear is switched on. Off, no worn item is an ability to this mod: no
+        /// casts, no menu or badge on its gizmo, and vanilla's own triggers (smokepop belt, low-shield pack) are back.</summary>
+        internal static bool On => ruleDefs.Count > 0 && AbilityAISettings.WornGear;
+
         internal static bool HasRules(ThingDef def) => ruleDefs.Contains(def);
 
         internal static IEnumerable<ThingDef> RuleDefs => ruleDefs;
@@ -173,7 +177,7 @@ namespace AbilityAI
         /// <summary>The wrapper for one of a worn item's verbs, or null when that verb has no rules.</summary>
         internal static ApparelAIAbility For(Verb verb)
         {
-            if (!(verb?.DirectOwner is CompApparelVerbOwner comp) || !ruleDefs.Contains(comp.parent.def)) return null;
+            if (!AbilityAISettings.WornGear || !(verb?.DirectOwner is CompApparelVerbOwner comp) || !ruleDefs.Contains(comp.parent.def)) return null;
             var a = Of(verb, comp);
             return a.key != null ? a : null;
         }
@@ -188,7 +192,7 @@ namespace AbilityAI
 
             private static bool AnyRuled(Pawn pawn)
             {
-                if (ruleDefs.Count == 0) return false;
+                if (!On) return false;
                 var worn = pawn.apparel?.WornApparel;
                 if (worn == null) return false;
                 for (int i = 0; i < worn.Count; i++)
@@ -198,7 +202,7 @@ namespace AbilityAI
 
             public void Collect(Pawn pawn, List<AIAbility> into)
             {
-                if (ruleDefs.Count == 0) return;
+                if (!On) return;
                 var worn = pawn.apparel?.WornApparel;
                 if (worn == null) return;
                 for (int i = 0; i < worn.Count; i++)

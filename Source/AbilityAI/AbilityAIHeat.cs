@@ -43,6 +43,9 @@ namespace AbilityAI
         /// weren't ready, and the work givers don't ask about heat.</summary>
         public static bool Any => noted.Count > 0;
 
+        /// <summary>Some ability def has a heatVent rule and heat vents are switched on.</summary>
+        public static bool On => noted.Count > 0 && AbilityAISettings.HeatVents;
+
         /// <summary>Called at startup for every ability def of every system, beside AbilityAIZones.Note.</summary>
         public static void Note(Def abilityDef)
         {
@@ -60,7 +63,7 @@ namespace AbilityAI
         private static bool IsVent(Def def) => def != null && noted.Contains(def);
 
         /// <summary>The tooltip line for an ability with a heatVent rule, or null.</summary>
-        internal static string Hint(Def abilityDef) => IsVent(abilityDef) ? (string)"AAI_HeatVent_Hint".Translate() : null;
+        internal static string Hint(Def abilityDef) => AbilityAISettings.HeatVents && IsVent(abilityDef) ? (string)"AAI_HeatVent_Hint".Translate() : null;
 
         /// <summary>Whether a Shed heat cast would take at least minHeatShed off the pawn's heat now.</summary>
         internal static bool Sheds(Pawn pawn, AbilityAIExtension ext)
@@ -91,6 +94,7 @@ namespace AbilityAI
         /// null. Depends on the pawn alone, so the work givers ask it before looking for work a held-back psycast has.</summary>
         internal static AIAbility FindWorkVent(Pawn pawn, List<AIAbility> abilities)
         {
+            if (!AbilityAISettings.HeatVents) return null;
             for (int i = 0; i < abilities.Count; i++)
             {
                 AIAbility a = abilities[i];

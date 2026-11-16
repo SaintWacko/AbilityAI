@@ -113,7 +113,7 @@ namespace AbilityAI
         internal static bool MayWork(Pawn pawn)
         {
             if (!AbilityAISettings.Enabled || !AbilityAISettings.PlayerAutocast || !AbilityAISettings.UndraftedAutocast) return false;
-            if (!AbilityAIZones.Any || pawn.Drafted || pawn.Faction == null || !pawn.Faction.IsPlayer || pawn.InMentalState) return false;
+            if (!AbilityAIZones.On || pawn.Drafted || pawn.Faction == null || !pawn.Faction.IsPlayer || pawn.InMentalState) return false;
             if (AbilityAIPerspectiveShift.Controlled(pawn)) return false;
             if (!AbilityAIAutocast.HasAny(pawn)) return false;
             var zones = PsycastZones.Of(pawn.Map);
@@ -376,7 +376,7 @@ namespace AbilityAI
         internal static Job MakeLinkCastJob(Pawn pawn, Thing target)
         {
             var zones = PsycastZones.Of(pawn.Map);
-            if (zones == null || !(target is Pawn) || !target.Spawned || !AbilityAIGroupLink.Any || AbilityAIGroupLink.LinkOf(pawn) != null) return null;
+            if (zones == null || !(target is Pawn) || !target.Spawned || !AbilityAIGroupLink.On || AbilityAIGroupLink.LinkOf(pawn) != null) return null;
             try
             {
                 CollectReady(pawn, zones);
@@ -620,7 +620,7 @@ namespace AbilityAI
                 if (AbilityAIZones.NeedsZone(rule.zoneTarget) && !zones.HasCells(a.Def)) continue;
                 if (!AbilityAIHooks.NotVetoed(pawn, a)) continue;
                 bool castable = a.CanCastNow && AbilityAIDriver.PsycastWithinLimits(a, LocalTargetInfo.Invalid);
-                if (!castable && !(AbilityAIHeat.Any && AbilityAIDriver.HeatBlocked(a, true))) continue;
+                if (!castable && !(AbilityAIHeat.On && AbilityAIDriver.HeatBlocked(a, true))) continue;
                 if (!AbilityAIZones.CasterMay(rule, pawn)) continue;
                 (castable ? ready : heatBlocked).Add(new Ready { ability = a, rule = rule });
             }

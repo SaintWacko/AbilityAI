@@ -15,7 +15,7 @@ namespace AbilityAI
         internal static bool Handled(Apparel apparel)
         {
             Pawn wearer = apparel?.Wearer;
-            if (wearer == null || !ApparelAIAbility.Any) return false;
+            if (wearer == null || !ApparelAIAbility.On) return false;
             for (int k = 0; ApparelAIAbility.Ruled(apparel, k) is ApparelAIAbility a; k++)
                 if (AbilityAIDriver.Handles(wearer, a)) return true;
             return false;

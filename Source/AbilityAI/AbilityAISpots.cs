@@ -45,6 +45,8 @@ namespace AbilityAI
 
         public override bool DriverCasts => false;
 
+        protected internal override bool FeatureOn => AbilityAISettings.CastMarkers;
+
         public override bool TryFindTarget(AbilityAIContext ctx, AIAbility ability, out LocalTargetInfo target, out LocalTargetInfo dest)
         {
             target = dest = LocalTargetInfo.Invalid;
@@ -70,6 +72,9 @@ namespace AbilityAI
 
         /// <summary>Some ability has a Spot rule: the settings rows and the work giver have something to do.</summary>
         public static bool Any => ruleDefs.Count > 0;
+
+        /// <summary>Some ability has a Spot rule and cast markers are switched on.</summary>
+        public static bool On => ruleDefs.Count > 0 && AbilityAISettings.CastMarkers;
 
         internal static List<Def> RuleDefs => ruleDefs;
 
@@ -101,7 +106,7 @@ namespace AbilityAI
         /// <summary>The tooltip line for an ability with a Spot rule, or null.</summary>
         internal static string Hint(Def abilityDef)
         {
-            var rule = RuleOf(abilityDef);
+            var rule = AbilityAISettings.CastMarkers ? RuleOf(abilityDef) : null;
             return rule == null ? null : (string)("AAI_Spot_Hint_" + rule.spotKind).Translate();
         }
 

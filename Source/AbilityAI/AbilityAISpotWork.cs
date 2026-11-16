@@ -78,7 +78,7 @@ namespace AbilityAI
         internal static bool MayWork(Pawn pawn)
         {
             if (!AbilityAISettings.Enabled || !AbilityAISettings.PlayerAutocast || !AbilityAISettings.UndraftedAutocast) return false;
-            if (!AbilityAISpots.Any || pawn.Drafted || pawn.Faction == null || !pawn.Faction.IsPlayer || pawn.InMentalState) return false;
+            if (!AbilityAISpots.On || pawn.Drafted || pawn.Faction == null || !pawn.Faction.IsPlayer || pawn.InMentalState) return false;
             if (AbilityAIPerspectiveShift.Controlled(pawn)) return false;
             var spots = CastSpots.Of(pawn.Map);
             if (spots == null || spots.dueCount <= 0) return false;
@@ -267,7 +267,7 @@ namespace AbilityAI
                 if (AbilityAIAutocast.ModeFor(pawn, a.Def) == AbilityAIAutocastMode.Off) continue;
                 if (!AbilityAIHooks.NotVetoed(pawn, a)) continue;
                 bool castable = a.CanCastNow && AbilityAIDriver.PsycastWithinLimits(a, LocalTargetInfo.Invalid);
-                if (!castable && !(AbilityAIHeat.Any && AbilityAIDriver.HeatBlocked(a, true))) continue;
+                if (!castable && !(AbilityAIHeat.On && AbilityAIDriver.HeatBlocked(a, true))) continue;
                 (castable ? ready : heatBlocked).Add(new Ready { ability = a, rule = rule });
             }
         }

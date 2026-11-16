@@ -1,18 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Ability AI's settings, autocast menu and badge. AAI_ prefix: these keys are global across every loaded mod. -->
 <LanguageData>
-  <AAI_Tab_General>General</AAI_Tab_General>
-  <AAI_Tab_OtherFactions>Other factions</AAI_Tab_OtherFactions>
-  <AAI_Tab_YourPawns>Your pawns</AAI_Tab_YourPawns>
-  <AAI_Tab_MentalBreaks>Mental breaks</AAI_Tab_MentalBreaks>
-  <AAI_Enabled>Ability AI</AAI_Enabled>
-  <AAI_Enabled_Desc>Off: nobody uses abilities through this mod; vanilla's or their own mod's casting takes over.</AAI_Enabled_Desc>
+  <!-- The settings window: a side list of pages, a page's box turning its feature off -->
+  <AAI_Features>Features</AAI_Features>
+  <AAI_ResetPage>Reset this page</AAI_ResetPage>
+  <AAI_ModOffPage>Ability AI is off (the box beside General), so nothing on this page has any effect. Its settings are kept for when you turn the mod back on.</AAI_ModOffPage>
+  <!-- {0}: the page's name -->
+  <AAI_PageOff>{0} is off (its box in the list on the left). Its settings are kept for when you turn it back on.</AAI_PageOff>
+  <AAI_ModOffTip>Ability AI is off. Turn it on with the box beside General first.</AAI_ModOffTip>
+  <AAI_NothingToSet>Nothing else to set here: the box on its row turns it on or off.</AAI_NothingToSet>
+  <AAI_Page_General>General</AAI_Page_General>
+  <AAI_Page_OtherFactions>Other factions</AAI_Page_OtherFactions>
+  <AAI_Page_OtherFactions_Desc>Raiders, visitors, traders, allied soldiers, and other factions' animals and mechs. Off: none of them use abilities through this mod, and vanilla's own casting takes over.</AAI_Page_OtherFactions_Desc>
+  <AAI_Page_YourPawns>Your pawns</AAI_Page_YourPawns>
+  <AAI_Page_YourPawns_Desc>Right-click an ability button to choose whether your pawn uses it by itself. Only for abilities the AI knows how to use. Drafted, the pawn casts while it stands in position or shoots, never in the middle of a move you ordered (a melee attack order excepted). With "Full Autocast" a drafted ranged pawn also walks a few tiles to get a target in range, casts, and walks back to where it stood or finds new cover; any order you give in the meantime cancels the walk back. Off: no autocast menu, and vanilla's own casting takes over.</AAI_Page_YourPawns_Desc>
+  <AAI_Page_MentalBreaks>Mental breaks</AAI_Page_MentalBreaks>
+  <AAI_Page_MentalBreaks_Desc>Calming a friend in a mental break, hostile abilities on an ally in one, and what your own pawns cast while in one.</AAI_Page_MentalBreaks_Desc>
+  <AAI_Page_Recasting>Recasting</AAI_Page_Recasting>
+  <AAI_Page_Recasting_Desc>Colonists keep up psycasts that leave something behind for a while, such as solar pinholes and ice crystals, by recasting them before they run out. Off: nothing is recast, and the Recast buttons and marker entries are hidden. Kept-up spots and markers stay for when you turn it back on.</AAI_Page_Recasting_Desc>
+  <AAI_Page_ZoneCasting>Zone casting</AAI_Page_ZoneCasting>
+  <AAI_Page_ZoneCasting_Desc>Colonists cast utility psycasts on what lies in a zone you paint from the psycast's autocast menu, such as Mend on damaged buildings, or on pawns that need them, such as Word of joy on unhappy colonists. Off: nobody works the zones, and they are kept for when you turn it back on.</AAI_Page_ZoneCasting_Desc>
+  <AAI_Page_CastMarkers>Cast markers</AAI_Page_CastMarkers>
+  <AAI_Page_CastMarkers_Desc>Colonists cast crop and tree psycasts, such as Tree sprout, at markers you put down from the psycast's autocast menu, whenever the ground around a marker is ready. Off: nobody casts at the markers, and they are kept for when you turn it back on.</AAI_Page_CastMarkers_Desc>
+  <AAI_Page_Skip>Skip</AAI_Page_Skip>
+  <AAI_Page_Skip_Desc>For every pawn that uses Skip (Royalty's or VPE's) or The Force's Nightsister teleport on its own: yours set to autocast it, and other factions' casters.</AAI_Page_Skip_Desc>
+  <AAI_Page_Barriers>Projectile barriers</AAI_Page_Barriers>
+  <AAI_Page_Barriers_Desc>Psycasters raise a barrier such as Guardian Skipbarrier when several shooters aim in from outside it, and drop it when the shooting thins. Off: no pawn raises one on its own.</AAI_Page_Barriers_Desc>
+  <AAI_Page_GroupLink>Group link</AAI_Page_GroupLink>
+  <AAI_Page_GroupLink_Desc>A psycaster casts Group link just before a Word when the link would reach enough of the Word's targets, so one Word reaches them all. Off: no pawn casts Group link on its own. A Word is still held back while its caster is linked to someone it shouldn't reach.</AAI_Page_GroupLink_Desc>
+  <AAI_Page_HeatVents>Heat vents</AAI_Page_HeatVents>
+  <AAI_Page_HeatVents_Desc>A psycaster that neural heat keeps from casting uses a psycast that sheds heat, such as Heat focus or Aggressive heat dump, so it can go on casting. Off: pawns never cast those on their own.</AAI_Page_HeatVents_Desc>
+  <AAI_Page_WornGear>Worn gear</AAI_Page_WornGear>
+  <AAI_Page_WornGear_Desc>Pawns use worn gear that has rules: smokepop belts, jump packs, psychic lances, turret packs, modded grenade belts and the like. Off: worn gear goes back to the game's own triggers for every pawn, and its buttons lose the autocast menu.</AAI_Page_WornGear_Desc>
+  <AAI_Page_Summons>Summons</AAI_Page_Summons>
+  <AAI_Page_Summons_Desc>Abilities that summon creatures to fight, such as Alpha Animals' Black Hive insects and eyelings.</AAI_Page_Summons_Desc>
+  <AAI_Page_Compatibility>Compatibility</AAI_Page_Compatibility>
+  <AAI_Page_Compatibility_Desc>Settings for other mods Ability AI works with. Each section shows only while its mod is loaded.</AAI_Page_Compatibility_Desc>
+  <AAI_Page_Debug>Debug</AAI_Page_Debug>
+  <AAI_Page_Debug_Desc>For checking what the AI decides. Shown in dev mode only.</AAI_Page_Debug_Desc>
+  <AAI_Section_PerspectiveShift>Perspective Shift</AAI_Section_PerspectiveShift>
+  <AAI_Section_SearchAndDestroy>Search and Destroy</AAI_Section_SearchAndDestroy>
+  <AAI_Enabled_Desc>The box beside General turns the whole mod off: nobody uses abilities through it, and vanilla's or their own mod's casting takes over.</AAI_Enabled_Desc>
   <AAI_Enabled_Tip>Raiders, visitors, animals and mechs decide for themselves when to use abilities that are set up for this mod, and your own pawns use the abilities you set to autocast. Off: nobody does, and abilities fall back to whatever casting vanilla or their own mod gives them.</AAI_Enabled_Tip>
   <AAI_Who>Who uses abilities</AAI_Who>
   <AAI_What>What they use</AAI_What>
   <AAI_Section_Undrafted>Undrafted</AAI_Section_Undrafted>
   <AAI_Section_Breaks>Pawns in a break</AAI_Section_Breaks>
-  <AAI_Section_Dev>Dev mode</AAI_Section_Dev>
   <AAI_Hostiles>Hostile pawns</AAI_Hostiles>
   <AAI_Hostiles_Tip>Raiders and anyone else hostile to your colony.</AAI_Hostiles_Tip>
   <AAI_NonHostiles>Friendly and neutral pawns</AAI_NonHostiles>
@@ -29,8 +62,6 @@
   <AAI_NpcWalkInCombat>Count walking at an enemy as fighting</AAI_NpcWalkInCombat>
   <AAI_NpcWalkInCombat_Tip>A raider, mech or other non-player pawn walking straight at one of its enemies, as an assault raid does on its way in, counts as in a fight. Its combat rules then work on the way in, so a psycaster puts its buffs on before the shooting starts, as your drafted pawns do. With this off, it only counts once it has picked a target in sight, been hit or attacked, and buffs after the fight has begun.</AAI_NpcWalkInCombat_Tip>
   <AAI_Approach_Tip>A ranged raider, visitor, animal or mech in a fight walks a few tiles closer when a target for one of its abilities is just out of range or out of sight, uses it, and then fights as usual. Only for abilities set up for it, such as flashbang and battle cry. Never while badly hurt, fleeing or held in melee. This setting doesn't cover your own pawns: they walk only for abilities you set to "Full Autocast", whether this is on or off.</AAI_Approach_Tip>
-  <AAI_PlayerAutocast>Autocast for your pawns</AAI_PlayerAutocast>
-  <AAI_PlayerAutocast_Tip>Right-click an ability button to choose whether your pawn uses it by itself. Only for abilities the AI knows how to use. Drafted, the pawn casts while it stands in position or shoots, never in the middle of a move you ordered (a melee attack order excepted, see below). With "Full Autocast" a drafted ranged pawn also walks a few tiles to get a target in range, casts, and walks back to where it stood or finds new cover (see below); any order you give in the meantime cancels the walk back.</AAI_PlayerAutocast_Tip>
   <AAI_UndraftedAutocast>Also while undrafted</AAI_UndraftedAutocast>
   <AAI_UndraftedAutocast_Tip>Lets undrafted pawns autocast too. Any time: abilities that aren't only for fighting (recovering a low need, helping a downed ally, calming an ally in a mental break, putting out fires). While fleeing: movement abilities as well. While fighting back (a colonist with its hostility response set to attack, or an animal defending itself or released on an enemy, that is attacking or was hit in the last 10 seconds): every ability. The pawn stops its current job to cast, but never while lying down, carrying something, doing a job you ordered, or doing a job that can't be interrupted (surgery, bills). An attack it was making is picked up again after the cast. A pawn whose hostility response is attack or flee checks for an ability before attacking or running, so it can, for example, calm a berserk friend instead of fighting it.</AAI_UndraftedAutocast_Tip>
   <AAI_UndraftedInterval>Check undrafted pawns every {0} ticks ({1} s)</AAI_UndraftedInterval>
@@ -121,21 +152,18 @@
   <AAI_Limits_Resource_Tip>Autocast won't use an ability that would bring this pawn's {0} below this point. The default is {1}. Casting by hand ignores this.</AAI_Limits_Resource_Tip>
   <AAI_MinGap>Least time between one pawn's casts: {0} s</AAI_MinGap>
   <AAI_MinGap_Desc>Stops a pawn with several abilities from using them all in the same moment. Each ability's own cooldown and charges still apply.</AAI_MinGap_Desc>
-  <AAI_Section_Skip>Skip</AAI_Section_Skip>
   <AAI_SkipRepel>Skip enemies away from allies who can't fight them off</AAI_SkipRepel>
   <AAI_SkipRepel_Tip>An enemy standing next to a downed or badly hurt ally, or next to someone with a ranged weapon, is skipped far from the caster's side and back toward its own. Never into your home area when the caster is yours or friendly to you. Healthy melee fighters are left to their fight.</AAI_SkipRepel_Tip>
   <AAI_SkipRescue>Skip downed or badly hurt allies out of danger</AAI_SkipRescue>
   <AAI_SkipRescue_Tip>A downed ally with an enemy within 10 tiles, or a badly hurt ally being hit or shot at, is skipped to a spot near the caster, away from the enemies and behind cover if there is any. Drafted pawns on their feet and pawns doing something you ordered stay where they are.</AAI_SkipRescue_Tip>
   <AAI_SkipEscape>Skip the caster away when it is in trouble</AAI_SkipEscape>
   <AAI_SkipEscape_Tip>When the caster is badly hurt, fleeing, or has a ranged weapon and is caught in melee, it skips itself to the spot furthest from every enemy within reach.</AAI_SkipEscape_Tip>
-  <AAI_Skip_Desc>For every pawn that uses Skip (Royalty's or VPE's) or The Force's Nightsister teleport on its own: yours set to autocast it, and other factions' casters.</AAI_Skip_Desc>
   <AAI_Section_Cai>Combat AI (CAI 5000)</AAI_Section_Cai>
   <AAI_CaiHoldNpcs>Other factions' casts can't be cut off by CAI</AAI_CaiHoldNpcs>
   <AAI_CaiHoldNpcs_Tip>CAI 5000 sends pawns under fire to cover, to duck or to retreat, and that cancels a psycast's warmup. With this on, CAI waits until the cast has gone off (and until a channelled effect such as Frost Ray's ray has ended, up to 10 seconds) before it moves the pawn. With it off, CAI reacts as it would without Ability AI.</AAI_CaiHoldNpcs_Tip>
   <AAI_CaiHoldColonists>Your auto-controlled pawns' casts can't be cut off by CAI</AAI_CaiHoldColonists>
   <AAI_CaiHoldColonists_Tip>The same for your drafted colonists and mechs that you have handed to CAI's auto-control. CAI never moves your pawns that aren't on auto-control, so this doesn't affect them.</AAI_CaiHoldColonists_Tip>
   <AAI_Cai_Desc>Switch off to compare how pawns fight when CAI may interrupt their casts.</AAI_Cai_Desc>
-  <AAI_Section_Barrier>Projectile barriers</AAI_Section_Barrier>
   <AAI_BarrierMinShooters>Raise one when {0} or more shooters aim in from outside</AAI_BarrierMinShooters>
   <AAI_BarrierMinShooters_Tip>A barrier such as Guardian Skipbarrier is raised once at least this many enemies with ranged weapons (enemy turrets included), standing outside its reach, aim at the caster or at someone or something of its side inside it.</AAI_BarrierMinShooters_Tip>
   <AAI_BarrierDropFraction>Drop it when fewer than {0}% of that many shooters are left</AAI_BarrierDropFraction>
@@ -145,7 +173,6 @@
   <AAI_Barrier_Desc>For every pawn that raises barriers on its own: yours set to autocast one (drafted only), and other factions' psycasters. While a Guardian Skipbarrier is up the caster can't use other psycasts and gains heat every second. Your pawns also drop it at their Max heat limit.</AAI_Barrier_Desc>
   <AAI_Section_Deploy>Turret packs</AAI_Section_Deploy>
   <AAI_MaxDeployedNear>At most {0} deployed turrets per side within a turret's range</AAI_MaxDeployedNear>
-  <AAI_Section_Summon>Summons</AAI_Section_Summon>
   <AAI_BuffEnemyRange>Buffs wait for an enemy within {0} tiles</AAI_BuffEnemyRange>
   <AAI_BuffEnemyRange_Off>Buffs go on as soon as a fight starts</AAI_BuffEnemyRange_Off>
   <AAI_BuffEnemyRange_Tip>Buffs a pawn puts on itself (Focus, Blade focus, Fire shield on itself) and buffs on allies around it (Battle meditation, Combat command) wait until an enemy is this close to the caster, so they don't run out on the walk in. Your drafted pawns count as fighting whenever an enemy is on the map, and raiders do from the moment they set off toward you. A pawn already shooting, being shot or attacking casts them at any distance. Heals and help for an ally in pain or on fire don't wait. Applies to every pawn, yours and other factions'. Set to 0 for no limit.</AAI_BuffEnemyRange_Tip>
@@ -163,7 +190,6 @@
   <AAI_RemoteShieldEnemies>Remote shield on enemy mechs</AAI_RemoteShieldEnemies>
   <AAI_RemoteShieldEnemies_Tip>A mechanitor may put its remote shield on an enemy mech that is shooting. The shield also stops that mech shooting out for up to 30 seconds, but the mechanitor has to stand within the shield's range of it (about 8 tiles) for the whole time. Off: the shield only goes on your side's mechs when they are badly hurt or under heavy fire. Applies to every mechanitor, yours and other factions'.</AAI_RemoteShieldEnemies_Tip>
   <AAI_MaxDeployedNear_Tip>A pawn with a turret pack (or another pack that throws something that fights on its own) holds it while this many of its side's turrets already stand within the turret's gun range of it, or are being thrown there by its mates. 1: one turret draws fire while the pawns fight. More: several turrets add firepower. Each turret lands at least 4 tiles from the others. Applies to every pawn, yours and other factions'.</AAI_MaxDeployedNear_Tip>
-  <AAI_Section_GroupLink>Group link</AAI_Section_GroupLink>
   <AAI_GroupLinkMinTargets>Link first when it reaches {0} or more targets of the Word</AAI_GroupLinkMinTargets>
   <AAI_GroupLinkMinTargets_Tip>A pawn with Group Link on autocast casts it just before a Word of psycast on autocast when the link would take in at least this many of that Word's targets, so one Word reaches them all. It also needs the link and one Word to cost less than a Word for each target (psyfocus and heat), and both casts to fit the pawn's limits.</AAI_GroupLinkMinTargets_Tip>
   <AAI_GroupLinkKeep>Keep links up after their Word</AAI_GroupLinkKeep>
@@ -175,10 +201,8 @@
   <AAI_DebugLog>Log ability AI decisions</AAI_DebugLog>
   <AAI_DebugLog_Tip>Writes a line to the log each time a pawn decides to cast something, naming the rule it used. When a pawn with abilities set up for this mod checks and casts nothing, it also writes why, at most once every 10 seconds per pawn.</AAI_DebugLog_Tip>
   <AAI_Reset>Reset all</AAI_Reset>
-  <AAI_Reset_Confirm>Reset every Ability AI setting, on every tab, to its default?</AAI_Reset_Confirm>
-  <AAI_ResetTab>Reset this tab</AAI_ResetTab>
+  <AAI_Reset_Confirm>Reset every Ability AI setting, on every page, to its default, and turn every page back on?</AAI_Reset_Confirm>
 
-  <AAI_Section_Recast>Recasting</AAI_Section_Recast>
   <AAI_RecastTrackNewCasts>Keep up new casts</AAI_RecastTrackNewCasts>
   <AAI_RecastTrackNewCasts_Tip>When a colonist casts a psycast that leaves something behind for a while (solar pinhole, ice crystal), remember the spot. Colonists with that psycast on autocast then recast it there before it runs out, and a recast marker shows the spot once it has. Off: only things switched on with their own Recast gizmo are kept up.</AAI_RecastTrackNewCasts_Tip>
   <AAI_RecastAt>Recast with {0}% of its time left</AAI_RecastAt>
@@ -199,7 +223,6 @@
   <AAI_RecastPlace_Taken>There is already a marker or a kept-up one there.</AAI_RecastPlace_Taken>
   <AAI_RecastPlace_Standing>A {0} is already there. Select it and switch on Recast to keep it up.</AAI_RecastPlace_Standing>
 
-  <AAI_Section_Zone>Zone casting</AAI_Section_Zone>
   <AAI_ZoneEnchantUpTo>Enchant items up to {0}</AAI_ZoneEnchantUpTo>
   <AAI_ZoneEnchantUpTo_Tip>Enchant raises an item's quality one step per cast. Items in its zone below this quality are enchanted, as far as this or the caster's psychic sensitivity allows (good up to 120%, excellent up to 250%, masterwork above).</AAI_ZoneEnchantUpTo_Tip>
   <AAI_ZoneMendBelow>Mend things below {0}% hit points</AAI_ZoneMendBelow>

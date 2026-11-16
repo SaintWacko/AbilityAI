@@ -59,6 +59,11 @@ namespace AbilityAI
         /// elsewhere (Recast, as Basic work): the rule still counts for the autocast menu and the stand-down.</summary>
         public virtual bool DriverCasts => true;
 
+        /// <summary>False while the settings switch off the feature this worker belongs to (recasting, zone casting,
+        /// cast markers, barriers, group links): its rules then count as absent everywhere
+        /// (AbilityAIExtension.FeatureOff).</summary>
+        protected internal virtual bool FeatureOn => true;
+
         /// <summary>Whether this rule would cast at p now, wherever p stands: its own target tests short of range, the
         /// ability's own checks left to the caller. What a group link may carry a Word of psycast to
         /// (AbilityAIGroupLink). ctx is null for a Zone rule, which is asked outside an evaluation. False by default:

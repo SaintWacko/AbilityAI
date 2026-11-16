@@ -61,6 +61,8 @@ namespace AbilityAI
 
         public override bool DriverCasts => false;
 
+        protected internal override bool FeatureOn => AbilityAISettings.ZoneCasting;
+
         public override bool TryFindTarget(AbilityAIContext ctx, AIAbility ability, out LocalTargetInfo target, out LocalTargetInfo dest)
         {
             target = dest = LocalTargetInfo.Invalid;
@@ -91,6 +93,9 @@ namespace AbilityAI
 
         /// <summary>Some ability has a zone rule: the settings section and the work giver have something to do.</summary>
         public static bool Any => ruleDefs.Count > 0;
+
+        /// <summary>Some ability has a zone rule and zone casting is switched on.</summary>
+        public static bool On => ruleDefs.Count > 0 && AbilityAISettings.ZoneCasting;
 
         internal static List<Def> RuleDefs => ruleDefs;
 
@@ -297,7 +302,7 @@ namespace AbilityAI
         /// <summary>The tooltip line for an ability with a zone rule, or null.</summary>
         internal static string Hint(Def abilityDef, Pawn pawn)
         {
-            var rule = RuleOf(abilityDef);
+            var rule = AbilityAISettings.ZoneCasting ? RuleOf(abilityDef) : null;
             if (rule == null) return null;
             string hint = ("AAI_Zone_Hint_" + rule.zoneTarget).Translate();
             string blocked = pawn == null ? null : CasterBlockedReason(rule, pawn);

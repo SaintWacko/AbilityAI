@@ -26,11 +26,12 @@ namespace AbilityAI
 
     public class AbilityAIMod : Mod
     {
+        private const float SideWidth = 210f;
+        private const float RowHeight = 30f;
+
         private Vector2 scroll;
         private float viewHeight = 600f;
-        private AbilityAISettings.Tab tab;
-        private List<TabRecord> tabs;
-        private LoadedLanguage tabsLanguage;
+        private AbilityAISettings.Page page;
 
         public AbilityAIMod(ModContentPack content) : base(content)
         {
@@ -45,45 +46,99 @@ namespace AbilityAI
 
         public override string SettingsCategory() => "Ability AI";
 
-        private TabRecord MakeTab(AbilityAISettings.Tab t, string key) =>
-            new TabRecord(key.Translate(), () => { tab = t; scroll = Vector2.zero; }, () => tab == t);
+        private void Open(AbilityAISettings.Page p)
+        {
+            page = p;
+            scroll = Vector2.zero;
+        }
 
         public override void DoSettingsWindowContents(Rect inRect)
         {
-            // The labels are translated when the list is made: made again after a language change
-            if (tabs == null || tabsLanguage != LanguageDatabase.activeLanguage)
-            {
-                tabsLanguage = LanguageDatabase.activeLanguage;
-                tabs = new List<TabRecord>
-                {
-                    MakeTab(AbilityAISettings.Tab.General, "AAI_Tab_General"),
-                    MakeTab(AbilityAISettings.Tab.OtherFactions, "AAI_Tab_OtherFactions"),
-                    MakeTab(AbilityAISettings.Tab.YourPawns, "AAI_Tab_YourPawns"),
-                    MakeTab(AbilityAISettings.Tab.MentalBreaks, "AAI_Tab_MentalBreaks"),
-                };
-            }
-            // TabDrawer draws the tabs above the rect it is given; the bottom 40 px are kept for the reset buttons
-            var menu = new Rect(inRect.x, inRect.y + TabDrawer.TabHeight, inRect.width, inRect.height - TabDrawer.TabHeight - 40f);
-            Widgets.DrawMenuSection(menu);
-            TabDrawer.DrawTabs(menu, tabs);
+            // Dev mode switched off, or a page whose last user went away with a mod: back to General
+            if (!AbilityAISettings.Shown(page)) Open(AbilityAISettings.Page.General);
 
-            var outer = menu.ContractedBy(10f);
+            // The bottom 40 px are kept for the reset buttons
+            var frame = new Rect(inRect.x, inRect.y, inRect.width, inRect.height - 40f);
+            Widgets.DrawMenuSection(frame);
+            var side = new Rect(frame.x, frame.y, SideWidth, frame.height);
+            DoSideList(side);
+            GUI.color = Widgets.SeparatorLineColor;
+            Widgets.DrawLineVertical(side.xMax, frame.y + 1f, frame.height - 2f);
+            GUI.color = Color.white;
+
+            var outer = new Rect(side.xMax + 1f, frame.y, frame.width - SideWidth - 1f, frame.height).ContractedBy(10f);
             var view = new Rect(0f, 0f, outer.width - 16f, viewHeight);
             Widgets.BeginScrollView(outer, ref scroll, view);
             // maxOneColumn: without it an overrun wraps into a second column and CurHeight stops growing
             var list = new Listing_Standard { maxOneColumn = true };
             list.Begin(view);
-            AbilityAISettings.DoTab(list, tab);
+            AbilityAISettings.DoPage(list, page);
             viewHeight = list.CurHeight + 20f;
             list.End();
             Widgets.EndScrollView();
 
-            var resetTab = new Rect(inRect.x, inRect.yMax - 32f, 200f, 32f);
-            if (Widgets.ButtonText(resetTab, "AAI_ResetTab".Translate())) AbilityAISettings.ResetTab(tab);
+            // A locked page has nothing the button could change
+            if (!AbilityAISettings.PageLocked(page))
+            {
+                var resetPage = new Rect(inRect.x, inRect.yMax - 32f, 200f, 32f);
+                if (Widgets.ButtonText(resetPage, "AAI_ResetPage".Translate())) AbilityAISettings.ResetPage(page);
+            }
             var resetAll = new Rect(inRect.xMax - 200f, inRect.yMax - 32f, 200f, 32f);
             if (Widgets.ButtonText(resetAll, "AAI_Reset".Translate()))
                 Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation("AAI_Reset_Confirm".Translate(),
                     AbilityAISettings.Reset, destructive: true));
+        }
+
+        private void DoSideList(Rect side)
+        {
+            float y = side.y + 6f;
+            bool modOn = AbilityAISettings.Enabled;
+            foreach (AbilityAISettings.Page p in Enum.GetValues(typeof(AbilityAISettings.Page)))
+            {
+                if (!AbilityAISettings.Shown(p)) continue;
+                if (p == AbilityAISettings.FirstFeature)
+                {
+                    y += 6f;
+                    Text.Font = GameFont.Tiny;
+                    GUI.color = Color.gray;
+                    Widgets.Label(new Rect(side.x + 10f, y, side.width - 20f, 20f), "AAI_Features".Translate());
+                    GUI.color = Color.white;
+                    Text.Font = GameFont.Small;
+                    y += 20f;
+                }
+                else if (p == AbilityAISettings.FirstOther) y += 12f;
+
+                bool hasBox = AbilityAISettings.HasSwitch(p);
+                bool on = AbilityAISettings.SwitchOn(p);
+                // With the mod switched off every other box shows off and can't be clicked; each one's own state is kept
+                bool blocked = hasBox && p != AbilityAISettings.Page.General && !modOn;
+                bool box = on && !blocked;
+                string tip = AbilityAISettings.PageTip(p);
+                if (blocked) tip = "AAI_ModOffTip".Translate().Colorize(ColorLibrary.RedReadable) + "\n\n" + tip;
+                if (Row(side, ref y, AbilityAISettings.PageLabel(p), page == p, hasBox, ref box, blocked, hasBox && !box, tip))
+                    Open(p);
+                if (hasBox && !blocked && box != on) AbilityAISettings.SetSwitch(p, box);
+            }
+        }
+
+        // Returns true when the label was clicked; the box toggles on its own and doesn't open the page
+        private static bool Row(Rect side, ref float y, string label, bool selected, bool hasBox, ref bool box,
+            bool boxDisabled, bool dim, string tip)
+        {
+            var row = new Rect(side.x + 4f, y, side.width - 8f, RowHeight);
+            y += RowHeight;
+            if (selected) Widgets.DrawHighlightSelected(row);
+            else Widgets.DrawHighlightIfMouseover(row);
+            if (hasBox) Widgets.Checkbox(row.x + 4f, row.y + 3f, ref box, 24f, boxDisabled);
+            var labelRect = new Rect(row.x + 36f, row.y, row.width - 36f, row.height);
+            Text.Anchor = TextAnchor.MiddleLeft;
+            GUI.color = dim ? Color.gray : Color.white;
+            Widgets.Label(labelRect, label);
+            GUI.color = Color.white;
+            Text.Anchor = TextAnchor.UpperLeft;
+            // On the whole row, so hovering a blocked box says why it can't be ticked
+            if (!tip.NullOrEmpty()) TooltipHandler.TipRegion(row, tip);
+            return Widgets.ButtonInvisible(labelRect);
         }
     }
 

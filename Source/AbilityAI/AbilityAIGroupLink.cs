@@ -34,6 +34,8 @@ namespace AbilityAI
 
         public override bool DriverCasts => false;
 
+        protected internal override bool FeatureOn => AbilityAISettings.GroupLinks;
+
         public override bool TryFindTarget(AbilityAIContext ctx, AIAbility ability, out LocalTargetInfo target, out LocalTargetInfo dest)
         {
             target = dest = LocalTargetInfo.Invalid;
@@ -60,6 +62,10 @@ namespace AbilityAI
         /// <summary>Links can be read and some ability has a Group link rule: the AI may link first, and the settings
         /// section is shown.</summary>
         public static bool Any => linkOf != null && linkers.Count > 0;
+
+        /// <summary>As Any, and group links are switched on. The Word guard (Registered) doesn't ask: a link made by
+        /// hand still carries a Word to everyone in it.</summary>
+        public static bool On => Any && AbilityAISettings.GroupLinks;
 
         /// <summary>For an ability system with group links. linkOf: the pawn's link, or null; linkedOf: the pawns that
         /// link holds now; isWord: abilities of this def go to every linked pawn when cast. Each is asked inside a
@@ -98,7 +104,7 @@ namespace AbilityAI
 
         /// <summary>The tooltip line for a Group link ability, or null.</summary>
         internal static string Hint(Def abilityDef) =>
-            abilityDef != null && linkers.ContainsKey(abilityDef) ? (string)"AAI_GroupLink_Hint".Translate(MinTargets) : null;
+            abilityDef != null && AbilityAISettings.GroupLinks && linkers.ContainsKey(abilityDef) ? (string)"AAI_GroupLink_Hint".Translate(MinTargets) : null;
 
         internal static int MinTargets => Math.Max(2, AbilityAISettings.GroupLinkMinTargets);
 
@@ -111,7 +117,7 @@ namespace AbilityAI
         internal static AIAbility FindLinker(Pawn pawn, List<AIAbility> abilities, bool player, AbilityAIRole role, out bool held)
         {
             held = false;
-            if (linkers.Count == 0) return null;
+            if (linkers.Count == 0 || !AbilityAISettings.GroupLinks) return null;
             for (int i = 0; i < abilities.Count; i++)
             {
                 AIAbility a = abilities[i];

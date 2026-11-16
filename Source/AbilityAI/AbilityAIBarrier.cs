@@ -21,6 +21,9 @@ namespace AbilityAI
     {
         protected internal override AbilityAICategory DefaultCategory => AbilityAICategory.Defensive;
 
+        // Only raising: a barrier this AI raised before the switch went off still comes down (BarrierUpkeep)
+        protected internal override bool FeatureOn => AbilityAISettings.Barriers;
+
         /// <summary>The count and radius of the last target found, read by the driver right after a cast.</summary>
         internal static int LastCount;
         internal static float LastRadius;
@@ -73,6 +76,9 @@ namespace AbilityAI
         /// <summary>Some ability def has a Barrier rule: the settings section is shown.</summary>
         public static bool Any => noted.Count > 0;
 
+        /// <summary>Some ability def has a Barrier rule and barriers are switched on.</summary>
+        public static bool On => noted.Count > 0 && AbilityAISettings.Barriers;
+
         /// <summary>Called at startup for every ability def of every system, beside AbilityAIZones.Note.</summary>
         public static void Note(Def abilityDef)
         {
@@ -88,7 +94,7 @@ namespace AbilityAI
 
         /// <summary>The tooltip line for an ability with a Barrier rule, or null.</summary>
         internal static string Hint(Def abilityDef) =>
-            abilityDef != null && noted.Contains(abilityDef)
+            abilityDef != null && AbilityAISettings.Barriers && noted.Contains(abilityDef)
                 ? (string)"AAI_Barrier_Hint".Translate(AbilityAISettings.BarrierMinShooters, (AbilityAISettings.BarrierDropTicks / 60f).ToString("0.#"),
                     (AbilityAISettings.BarrierMinShooters * AbilityAISettings.BarrierDropFraction).ToString("0.#"))
                 : null;

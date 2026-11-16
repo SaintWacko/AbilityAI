@@ -105,6 +105,20 @@ namespace AbilityAI
                 case Page.HeatVents: HeatVents = on; break;
                 case Page.WornGear: WornGear = on; break;
             }
+            if (page == Page.General || page == Page.Recasting || page == Page.CastMarkers) RefreshMarkers();
+        }
+
+        // The settings window pauses the game, so markers would otherwise wait for the next check after unpausing to
+        // hide or come back
+        private static void RefreshMarkers()
+        {
+            if (Current.ProgramState != ProgramState.Playing) return;
+            var maps = Find.Maps;
+            for (int i = 0; i < maps.Count; i++)
+            {
+                RecastSpots.Of(maps[i])?.Refresh();
+                CastSpots.Of(maps[i])?.Refresh();
+            }
         }
 
         /// <summary>The mod-wide switch locks every page but General (whose box it is) and Debug; a feature's own

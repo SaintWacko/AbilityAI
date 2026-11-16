@@ -7,7 +7,7 @@ using Verse;
 // VPE at the heat maximum or by the player's cancel gizmo). VPE lets the caster cast no other psycast while it is up,
 // so it is raised only against a real volley and dropped once the volley has thinned (AbilityAIDriver.BarrierUpkeep).
 // The player's pawns raise it drafted only; other factions too. Settings: BarrierMinShooters, BarrierDropFraction,
-// BarrierDropTicks (General tab, shown with a rule).
+// BarrierDropTicks (the Projectile barriers settings page, shown with a rule).
 namespace AbilityAI
 {
     /// <summary>

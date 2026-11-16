@@ -2,7 +2,7 @@
 <!-- Zone casting rules for Vanilla Psycasts Expanded's utility psycasts (Source/AbilityAI/AbilityAIZones.cs). The
      player paints a zone per psycast from its autocast menu; colonists with the psycast on autocast cast it on what the
      zone holds, as Basic work. Word of Trust needs no zone: it goes to the prisoners the wardens are recruiting or wearing
-     down. What each kind takes is in AbilityAIZones.Wants, its thresholds in the Your pawns tab ("Zone casting").
+     down. What each kind takes is in AbilityAIZones.Wants, its thresholds on the Zone casting settings page.
      Crop Burst and Tree Sprout are cast at markers instead (Source/AbilityAI/AbilityAISpots.cs), put down from the
      autocast menu, whenever no crop grows within spotRadius of one and enough cells in reach are open.
      NPCs never cast from these rules (the Zone worker isn't the driver's), so VEF's own AI keeps them, as before. -->

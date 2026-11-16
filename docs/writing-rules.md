@@ -167,7 +167,7 @@ Fields that several workers share:
 
 ### Dynamic priority
 
-A player setting (General tab, on by default). With it on, each rule that finds a target is scored at its `priority` plus a bonus for what that target is worth, and the best score is cast instead of the first rule by priority. An Explosion on six raiders can then win over a single-target attack one priority above it.
+A player setting (General page, on by default). With it on, each rule that finds a target is scored at its `priority` plus a bonus for what that target is worth, and the best score is cast instead of the first rule by priority. An Explosion on six raiders can then win over a single-target attack one priority above it.
 
 - The bonus is `(value - minTargets) x step` (`minThreats` in place of `minTargets` for Cover, 0 for the help workers below), at most `cap`. Step and cap come from the settings (0.5 and 2 by default), or from the rule's `priorityPerValue` and `maxPriorityBonus`.
 - The value is what the worker counts for the target it chose. AoE hostile, AoE hostile around the caster, Cone and Beam hostile and Deploy: the enemies hit or seen, each weighted by its combat power / 100 between 1 and 3 (a centipede counts for 3, a tribal for 1). Target hostile, only with `minTargets` above 1: the target's group, weighted the same. AoE friendly: the allies that would gain the effect, 1 each. Firefighting: its fire weight. With `minCorpses`, AoE hostile counts the corpses, from `minCorpses`.
@@ -935,7 +935,7 @@ When a cast changes something on the caster that the player should know autocast
 
 Rule mistakes show at load as config errors naming the def: a missing required field, a field the worker doesn't read, a value out of range. Fix every one; most mean the rule never casts.
 
-In the mod settings, General tab, turn on "Log ability AI decisions" (needs dev mode). The log then gets a line for each cast, and for each pawn that holds ready abilities but casts nothing, a line giving each ability's first reason (out of range, no target worth it, too few enemies, held by a setting). A pawn gets at most one line every 10 seconds, and the same line again only after about 40.
+In the mod settings, Debug page, turn on "Log ability AI decisions" (the page shows in dev mode only). The log then gets a line for each cast, and for each pawn that holds ready abilities but casts nothing, a line giving each ability's first reason (out of range, no target worth it, too few enemies, held by a setting). A pawn gets at most one line every 10 seconds, and the same line again only after about 40.
 
 To watch a rule work, give a pawn the ability in dev mode, set it to autocast from its gizmo's right-click menu, and draft it near enemies; or spawn a raid with a pawn that has it.
 

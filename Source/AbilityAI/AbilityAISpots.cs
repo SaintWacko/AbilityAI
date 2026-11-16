@@ -247,9 +247,10 @@ namespace AbilityAI
             for (int i = 0; i < spots.Count; i++)
             {
                 CastSpot s = spots[i];
-                // A psycast whose mod is gone keeps its markers, unused and unseen, for when it comes back
+                // A psycast whose mod is gone, or cast markers switched off, keeps its markers, unused and unseen, for
+                // when it comes back
                 var rule = AbilityAISpots.RuleOf(s.CastDef);
-                bool live = rule != null && !s.Dormant;
+                bool live = rule != null && !s.Dormant && AbilityAISettings.CastMarkers;
                 if (live && (s.marker == null || !s.marker.Spawned)) SpawnMarker(s);
                 else if (!live && s.marker != null) RemoveMarker(s);
                 s.due = false;

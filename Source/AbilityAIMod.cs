@@ -68,6 +68,12 @@ namespace AbilityAI
 
             var outer = new Rect(side.xMax + 1f, frame.y, frame.width - SideWidth - 1f, frame.height).ContractedBy(10f);
             var view = new Rect(0f, 0f, outer.width - 16f, viewHeight);
+            // A locked page refuses input. GUI.enabled (DoPage) stops the buttons and checkboxes but not
+            // Widgets.HorizontalSlider, which takes any press over it, so presses over the page are used up here. The
+            // scrollbar strip on the right still scrolls.
+            if (AbilityAISettings.PageLocked(page) && Event.current.type == EventType.MouseDown
+                && Mouse.IsOver(new Rect(outer.x, outer.y, outer.width - 16f, outer.height)))
+                Event.current.Use();
             Widgets.BeginScrollView(outer, ref scroll, view);
             // maxOneColumn: without it an overrun wraps into a second column and CurHeight stops growing
             var list = new Listing_Standard { maxOneColumn = true };

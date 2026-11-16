@@ -17,19 +17,19 @@
   <AAI_Page_MentalBreaks>Mental breaks</AAI_Page_MentalBreaks>
   <AAI_Page_MentalBreaks_Desc>Calming a friend in a mental break, hostile abilities on an ally in one, and what your own pawns cast while in one.</AAI_Page_MentalBreaks_Desc>
   <AAI_Page_Recasting>Recasting</AAI_Page_Recasting>
-  <AAI_Page_Recasting_Desc>Colonists keep up psycasts that leave something behind for a while, such as solar pinholes and ice crystals, by recasting them before they run out. Off: nothing is recast, and the Recast buttons and marker entries are hidden. Kept-up spots and markers stay for when you turn it back on.</AAI_Page_Recasting_Desc>
+  <AAI_Page_Recasting_Desc>Colonists keep up psycasts that leave something behind for a while, such as solar pinholes and ice crystals, by recasting them before they run out. Off: Ability AI recasts nothing, and the Recast buttons and recast markers are hidden. The spots are kept for when you turn it back on.</AAI_Page_Recasting_Desc>
   <AAI_Page_ZoneCasting>Zone casting</AAI_Page_ZoneCasting>
   <AAI_Page_ZoneCasting_Desc>Colonists cast utility psycasts on what lies in a zone you paint from the psycast's autocast menu, such as Mend on damaged buildings, or on pawns that need them, such as Word of joy on unhappy colonists. Off: nobody works the zones, and they are kept for when you turn it back on.</AAI_Page_ZoneCasting_Desc>
   <AAI_Page_CastMarkers>Cast markers</AAI_Page_CastMarkers>
-  <AAI_Page_CastMarkers_Desc>Colonists cast crop and tree psycasts, such as Tree sprout, at markers you put down from the psycast's autocast menu, whenever the ground around a marker is ready. Off: nobody casts at the markers, and they are kept for when you turn it back on.</AAI_Page_CastMarkers_Desc>
+  <AAI_Page_CastMarkers_Desc>Colonists cast crop and tree psycasts, such as Tree sprout, at markers you put down from the psycast's autocast menu, whenever the ground around a marker is ready. Off: nobody casts at the markers, and they are hidden and kept for when you turn it back on.</AAI_Page_CastMarkers_Desc>
   <AAI_Page_Skip>Skip</AAI_Page_Skip>
   <AAI_Page_Skip_Desc>For every pawn that uses Skip (Royalty's or VPE's) or The Force's Nightsister teleport on its own: yours set to autocast it, and other factions' casters.</AAI_Page_Skip_Desc>
   <AAI_Page_Barriers>Projectile barriers</AAI_Page_Barriers>
-  <AAI_Page_Barriers_Desc>Psycasters raise a barrier such as Guardian Skipbarrier when several shooters aim in from outside it, and drop it when the shooting thins. Off: no pawn raises one on its own.</AAI_Page_Barriers_Desc>
+  <AAI_Page_Barriers_Desc>Psycasters raise a barrier such as Guardian Skipbarrier when several shooters aim in from outside it, and drop it when the shooting thins. Off: Ability AI raises none, and the psycast's own mod decides whether anyone does. A barrier Ability AI already raised still comes down as before.</AAI_Page_Barriers_Desc>
   <AAI_Page_GroupLink>Group link</AAI_Page_GroupLink>
-  <AAI_Page_GroupLink_Desc>A psycaster casts Group link just before a Word when the link would reach enough of the Word's targets, so one Word reaches them all. Off: no pawn casts Group link on its own. A Word is still held back while its caster is linked to someone it shouldn't reach.</AAI_Page_GroupLink_Desc>
+  <AAI_Page_GroupLink_Desc>A psycaster casts Group link just before a Word when the link would reach enough of the Word's targets, so one Word reaches them all. Off: Ability AI never casts Group link, and the psycast's own mod decides whether anyone does. A Word is still held back while its caster is linked to someone it shouldn't reach.</AAI_Page_GroupLink_Desc>
   <AAI_Page_HeatVents>Heat vents</AAI_Page_HeatVents>
-  <AAI_Page_HeatVents_Desc>A psycaster that neural heat keeps from casting uses a psycast that sheds heat, such as Heat focus or Aggressive heat dump, so it can go on casting. Off: pawns never cast those on their own.</AAI_Page_HeatVents_Desc>
+  <AAI_Page_HeatVents_Desc>A psycaster that neural heat keeps from casting uses a psycast that sheds heat, such as Heat focus or Aggressive heat dump, so it can go on casting. Off: Ability AI never casts those, and the psycast's own mod decides whether anyone does.</AAI_Page_HeatVents_Desc>
   <AAI_Page_WornGear>Worn gear</AAI_Page_WornGear>
   <AAI_Page_WornGear_Desc>Pawns use worn gear that has rules: smokepop belts, jump packs, psychic lances, turret packs, modded grenade belts and the like. Off: worn gear goes back to the game's own triggers for every pawn, and its buttons lose the autocast menu.</AAI_Page_WornGear_Desc>
   <AAI_Page_Summons>Summons</AAI_Page_Summons>

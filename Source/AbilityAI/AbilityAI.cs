@@ -2150,10 +2150,11 @@ namespace AbilityAI
                 var abilities = collected;
                 AIAbilitySources.Collect(pawn, abilities);
                 // The state isn't saved: a barrier an NPC had up when the game was saved is taken on at its first check
-                if (!state.barrierLooked)
+                // Not looked while barriers are switched off, so one up when they come back on is still taken on
+                if (!state.barrierLooked && AbilityAIBarrier.On)
                 {
                     state.barrierLooked = true;
-                    if (!player && AbilityAIBarrier.On && state.barrierHediff == null) AdoptBarrier(pawn, state, abilities, tick);
+                    if (!player && state.barrierHediff == null) AdoptBarrier(pawn, state, abilities, tick);
                 }
                 curSet = player && !drafted ? UndraftedSetNow(pawn) : PlayerSet.All;
                 curPlayer = player;
@@ -2254,7 +2255,7 @@ namespace AbilityAI
                             // The ability's later rules are never reached
                             for (int k = j + 1; k < exts.Count && !outOfFightRule; k++)
                                 if (exts[k] is AbilityAIExtension later && later.For(role) is AbilityAIExtension lv && lv.Worker is AbilityAIWorker w
-                                    && w.DriverCasts && w.Combat != AbilityAICombat.InCombat && !lv.heatVent)
+                                    && w.DriverCasts && w.Combat != AbilityAICombat.InCombat && !lv.heatVent && !lv.FeatureOff)
                                     outOfFightRule = true;
                             break;
                         }

@@ -371,7 +371,8 @@ namespace AbilityAI
                         continue;
                     }
                 }
-                bool dormant = s.Dormant;
+                // Recasting switched off: the spot is kept, with no marker and nothing due, for when it comes back on
+                bool dormant = s.Dormant || !AbilityAISettings.Recasting;
                 bool wantMarker = s.thing == null && !dormant;
                 if (wantMarker && (s.marker == null || !s.marker.Spawned)) SpawnMarker(s);
                 else if (!wantMarker && s.marker != null) RemoveMarker(s);

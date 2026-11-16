@@ -212,12 +212,7 @@ namespace AbilityAI
         public static string PageTip(Page page) => (page == Page.General ? "AAI_Enabled_Tip" : "AAI_Page_" + page + "_Desc").Translate();
 
         private const float IndentWidth = 24f;
-        private static readonly Color LockedInk = new Color(1f, 1f, 1f, 0.4f);
-
-        // Set while a locked page is drawn: Hint puts this colour back instead of white
-        private static bool locked;
-
-        private static Color Ink => locked ? LockedInk : Color.white;
+        private static readonly Color LockedVeil = new Color(0.1f, 0.1f, 0.1f, 0.55f);
 
         public static void DoPage(Listing_Standard list, Page page)
         {
@@ -231,14 +226,12 @@ namespace AbilityAI
                 else if (!SwitchOn(page)) Banner(list, "AAI_PageOff".Translate(PageLabel(page)));
             }
             list.Gap(6f);
-            locked = PageLocked(page);
-            // GUI.enabled turns every Widgets button, checkbox and slider into a no-op; the colour greys what it draws
+            bool locked = PageLocked(page);
+            float lockedTop = list.CurHeight;
+            // GUI.enabled turns every Widgets button and checkbox into a no-op. Not the sliders, which take any mouse
+            // press over them: AbilityAIMod uses up presses over a locked page before it is drawn.
             bool wasEnabled = GUI.enabled;
-            if (locked)
-            {
-                GUI.enabled = false;
-                GUI.color = LockedInk;
-            }
+            if (locked) GUI.enabled = false;
             try
             {
                 switch (page)
@@ -262,11 +255,12 @@ namespace AbilityAI
             }
             finally
             {
-                locked = false;
                 GUI.enabled = wasEnabled;
                 GUI.color = Color.white;
                 Text.Font = GameFont.Small;
             }
+            // A veil rather than a dimmer GUI.color: the sliders put the colour back to white as they draw
+            if (locked) Widgets.DrawBoxSolid(new Rect(0f, lockedTop, list.ColumnWidth, list.CurHeight - lockedTop), LockedVeil);
         }
 
         // Listing.Indent moves the left edge only; without narrowing the column too, indented rows (and their
@@ -294,9 +288,9 @@ namespace AbilityAI
         private static void Hint(Listing_Standard list, string key)
         {
             Text.Font = GameFont.Tiny;
-            GUI.color = locked ? LockedInk : ColoredText.SubtleGrayColor;
+            GUI.color = ColoredText.SubtleGrayColor;
             list.Label(key.Translate());
-            GUI.color = Ink;
+            GUI.color = Color.white;
             Text.Font = GameFont.Small;
         }
 

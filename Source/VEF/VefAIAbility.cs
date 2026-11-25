@@ -579,8 +579,9 @@ namespace AbilityAI.Vef
         private static AIAbilityEffects ReadEffects(VefAbilityDef def)
         {
             var e = new AIAbilityEffects();
-            // A Self ability's one target is its caster, so ApplyHediffs puts the hediff on it (Psychic drone's aura)
-            bool self = def.targetModes != null && def.targetModes.Count > 0 && def.targetModes[0] == AbilityTargetingMode.Self;
+            // A Self ability's one target is its caster, so ApplyHediffs puts the hediff on it (Psychic drone's aura);
+            // with hasAoE, ModifyTargets swaps that target for the pawns around it
+            bool self = def.targetModes != null && def.targetModes.Count > 0 && def.targetModes[0] == AbilityTargetingMode.Self && !def.hasAoE;
             var exts = def.modExtensions;
             if (exts != null)
                 for (int i = 0; i < exts.Count; i++)

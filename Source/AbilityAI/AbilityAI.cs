@@ -240,6 +240,15 @@ namespace AbilityAI
         bool AIStuns { get; }
     }
 
+    /// <summary>Optional beside IAbilityAIInfo: whether the comp's hediff lands on the caster itself. A self-cast
+    /// area worker (AbilityAIWorker_AoEHostileSelf) waits while the caster carries a hediff that does, as a running
+    /// aura; without this a comp's hediff counts as the targets' only. A separate interface so IAbilityAIInfo's
+    /// implementers don't break.</summary>
+    public interface IAbilityAICasterInfo
+    {
+        bool AIHediffOnCaster { get; }
+    }
+
     public enum AbilityAICombat
     {
         /// <summary>The worker's own default.</summary>

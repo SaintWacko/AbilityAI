@@ -131,14 +131,16 @@ In dev mode the action "Ability AI > Job owner test" registers a stand-in owner 
 ```csharp
 AbilityAIInfo.Register<T>(Func<T, float> radius, Func<T, HediffDef> hediff = null, Func<T, bool> stuns = null)
     where T : AbilityCompProperties;
+AbilityAIInfo.Register<T>(Func<T, float> radius, Func<T, HediffDef> hediff, Func<T, bool> stuns, Func<T, bool> hediffOnCaster)
+    where T : AbilityCompProperties;
 AbilityAIInfo.RegisterCone<T>(Func<T, float> length, Func<T, float> widthAtEnd) where T : AbilityCompProperties;
 ```
 
-Ability AI reads the vanilla effect comps by itself (see writing-rules.md). For your own `AbilityCompProperties` subclass, register readers so the workers know its area (`radius`, 0 for one target), the hediff it gives (so the AI doesn't recast it on pawns that have it), and whether it stuns (so hostile rules skip stunned pawns). `RegisterCone` gives Cone hostile the length and far-end width of a cone-shaped comp (a length of 0 or less means the ability's range).
+Ability AI reads the vanilla effect comps by itself (see writing-rules.md). For your own `AbilityCompProperties` subclass, register readers so the workers know its area (`radius`, 0 for one target), the hediff it gives (so the AI doesn't recast it on pawns that have it), and whether it stuns (so hostile rules skip stunned pawns). The four-argument overload adds `hediffOnCaster`: true when the hediff also lands on the caster (a pulse that affects its caster as well as its targets). AoE hostile self waits while the caster carries a hediff that lands on the caster, as a running aura; with the three-argument form the hediff counts as the targets' only, so a caster that caught your debuff from an enemy still casts. `RegisterCone` gives Cone hostile the length and far-end width of a cone-shaped comp (a length of 0 or less means the ability's range).
 
 A reader also covers subclasses of `T` that don't register their own. Answers are read once per comp and cached, so register at startup and don't change the comp afterwards. A reader that throws is logged once and treated as no information.
 
-A mod that requires Ability AI can implement `IAbilityAIInfo` (`AIRadius`, `AIHediff`, `AIStuns`) on the comp properties class instead.
+A mod that requires Ability AI can implement `IAbilityAIInfo` (`AIRadius`, `AIHediff`, `AIStuns`) on the comp properties class instead, and `IAbilityAICasterInfo` (`AIHediffOnCaster`) beside it for the caster answer.
 
 ## Your own fallback AI
 

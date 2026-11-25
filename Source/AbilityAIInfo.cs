@@ -22,11 +22,12 @@ namespace AbilityAI
     /// </summary>
     public static class AbilityAIInfo
     {
-        private class Reader : IAbilityAIInfo
+        private class Reader : IAbilityAIInfo, IAbilityAICasterInfo
         {
             public float AIRadius { get; set; }
             public HediffDef AIHediff { get; set; }
             public bool AIStuns { get; set; }
+            public bool AIHediffOnCaster { get; set; }
         }
 
         private static readonly Dictionary<Type, Func<AbilityCompProperties, Reader>> readers = new Dictionary<Type, Func<AbilityCompProperties, Reader>>();
@@ -36,13 +37,27 @@ namespace AbilityAI
         /// <summary>Tell the workers how to read a comp properties type of yours (and its subclasses, unless a
         /// subclass registers its own). Hediff and stun may be left out.</summary>
         public static void Register<T>(Func<T, float> radius, Func<T, HediffDef> hediff = null, Func<T, bool> stuns = null)
+            where T : AbilityCompProperties =>
+            Register(radius, hediff, stuns, null);
+
+        /// <summary>As Register, and hediffOnCaster says whether the hediff also lands on the caster (a pulse that
+        /// affects its caster too): a self-cast area rule then waits while the caster has it, as a running aura.
+        /// Left null, the hediff is the targets' only. An overload rather than a fourth optional parameter, so an
+        /// assembly built against the three-parameter Register still binds.</summary>
+        public static void Register<T>(Func<T, float> radius, Func<T, HediffDef> hediff, Func<T, bool> stuns, Func<T, bool> hediffOnCaster)
             where T : AbilityCompProperties
         {
             if (radius == null) throw new ArgumentNullException(nameof(radius));
             readers[typeof(T)] = props =>
             {
                 var t = (T)props;
-                return new Reader { AIRadius = radius(t), AIHediff = hediff?.Invoke(t), AIStuns = stuns != null && stuns(t) };
+                return new Reader
+                {
+                    AIRadius = radius(t),
+                    AIHediff = hediff?.Invoke(t),
+                    AIStuns = stuns != null && stuns(t),
+                    AIHediffOnCaster = hediffOnCaster != null && hediffOnCaster(t),
+                };
             };
             cache.Clear();
             AbilityAIUtility.ClearEffectsCache();

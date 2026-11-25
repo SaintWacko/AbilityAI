@@ -1920,9 +1920,11 @@ namespace AbilityAI
             return false;
         }
 
-        // A lasting aura on the caster (psychic drone) isn't cast again while it runs
-        private bool AuraRunning(AIAbility ability, Pawn pawn) =>
-            AbilityAIUtility.IsSelfCast(ability) && AbilityAIUtility.Has(pawn, AbilityAIUtility.Hediff(ability, ext));
+        // A lasting aura on the caster (psychic drone) isn't cast again while it runs. Only a hediff the effects say
+        // lands on the caster: the rule's hediff and the targets' are the debuff it gives enemies (a war trumpet, a
+        // frost nova), and a caster that caught one from an enemy would otherwise hold back until it wore off
+        private static bool AuraRunning(AIAbility ability, Pawn pawn) =>
+            AbilityAIUtility.IsSelfCast(ability) && AbilityAIUtility.Has(pawn, ability.Effects.casterHediff);
 
         // Fills near with the targets within r2 of c the cast would affect
         private void Collect(AbilityAIContext ctx, AIAbility ability, IntVec3 c, float r2, bool spareBroken)

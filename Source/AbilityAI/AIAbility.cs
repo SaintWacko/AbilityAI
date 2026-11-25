@@ -23,6 +23,10 @@ namespace AbilityAI
         public HediffDef targetHediff;
         /// <summary>The first hediff any of its effects gives, the caster's own buff included.</summary>
         public HediffDef anyHediff;
+        /// <summary>A hediff the cast is known to put on its caster: a self-cast's own aura or buff, or one given to
+        /// the caster beside the target. Null when no reader can tell, so a debuff it puts on enemies is never taken
+        /// for an aura the caster already has.</summary>
+        public HediffDef casterHediff;
         /// <summary>The area the first effect that states one gives (a host comp through AbilityAIInfo, smokepop).
         /// Only meaningful with hasEffectRadius; without one the ability's own area radius applies.</summary>
         public bool hasEffectRadius;
@@ -694,6 +698,11 @@ namespace AbilityAI
         {
             if (effects.TryGetValue(def, out var e)) return e;
             e = new AIAbilityEffects();
+            // Cast at the caster with the target taken as it is: GetAffectedTargets gathers an area's pawns through
+            // the comps' Valid instead, which a hostiles-only roar refuses the caster
+            var vp = def.verbProperties;
+            bool targetIsCaster = (vp == null || !def.targetRequired || (!vp.targetable && vp.targetParams?.canTargetSelf == true))
+                && !(def.HasAreaOfEffect && def.canUseAoeToGetTargets);
             var comps = def.comps;
             if (comps != null)
                 for (int i = 0; i < comps.Count; i++)
@@ -705,6 +714,7 @@ namespace AbilityAI
                         e.stuns |= info.AIStuns;
                         if (e.targetHediff == null) e.targetHediff = info.AIHediff;
                         if (e.anyHediff == null) e.anyHediff = info.AIHediff;
+                        if (e.casterHediff == null && info is IAbilityAICasterInfo ci && ci.AIHediffOnCaster) e.casterHediff = info.AIHediff;
                         if (!e.hasEffectRadius) { e.hasEffectRadius = true; e.effectRadius = info.AIRadius; }
                     }
                     if (!e.cone && AbilityAIInfo.TryGetCone(c, out float coneRange, out float coneWidth))
@@ -731,6 +741,9 @@ namespace AbilityAI
                         if (e.anyHediff == null) e.anyHediff = give.hediffDef;
                         // As CompAbilityEffect_GiveHediff.Apply decides who gets it
                         if (give.applyToTarget && !give.onlyApplyToSelf && e.targetHediff == null) e.targetHediff = give.hediffDef;
+                        if (e.casterHediff == null && !(give.ignoreSelf && targetIsCaster)
+                            && (give.applyToSelf || give.onlyApplyToSelf || (targetIsCaster && give.applyToTarget)))
+                            e.casterHediff = give.hediffDef;
                     }
                     if (c is CompProperties_AbilityGiveMentalState) e.mentalState = true;
                     if (c is CompProperties_AbilityEffect ae)

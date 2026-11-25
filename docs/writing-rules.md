@@ -224,7 +224,7 @@ An anchored rule validates up to 20 centres instead of five.
 
 #### AoEHostileSelf
 
-An area centred on the caster (psychic drone, fire burst, an animal's roar). Counts what the ability would affect within the radius of the caster and casts with at least `minTargets`. Not while the caster already has the ability's hediff. In combat only.
+An area centred on the caster (psychic drone, fire burst, an animal's roar). Counts what the ability would affect within the radius of the caster and casts with at least `minTargets`. Not while the caster already has a hediff the ability puts on its caster (an aura such as psychic drone, read from the effects); the hediff it gives its targets doesn't count, so a caster that was roared or chilled by an enemy still casts. When the caster's hediff can't be read, set `unlessCasterHas`. In combat only.
 
 | Field | Default | What it does |
 |---|---|---|

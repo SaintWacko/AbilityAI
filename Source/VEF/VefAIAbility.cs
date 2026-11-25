@@ -579,6 +579,8 @@ namespace AbilityAI.Vef
         private static AIAbilityEffects ReadEffects(VefAbilityDef def)
         {
             var e = new AIAbilityEffects();
+            // A Self ability's one target is its caster, so ApplyHediffs puts the hediff on it (Psychic drone's aura)
+            bool self = def.targetModes != null && def.targetModes.Count > 0 && def.targetModes[0] == AbilityTargetingMode.Self;
             var exts = def.modExtensions;
             if (exts != null)
                 for (int i = 0; i < exts.Count; i++)
@@ -594,15 +596,19 @@ namespace AbilityAI.Vef
                         case AbilityExtension_Hediff h when h.hediff != null:
                             if (e.anyHediff == null) e.anyHediff = h.hediff;
                             if (!h.applyToCaster && e.targetHediff == null) e.targetHediff = h.hediff;
+                            if ((h.applyToCaster || self) && e.casterHediff == null) e.casterHediff = h.hediff;
                             break;
                         case AbilityExtension_ExtraHediffs extra:
                             if (extra.onTarget != null && extra.onTarget.Count > 0)
                             {
                                 if (e.targetHediff == null) e.targetHediff = extra.onTarget[0];
                                 if (e.anyHediff == null) e.anyHediff = extra.onTarget[0];
+                                if (self && e.casterHediff == null) e.casterHediff = extra.onTarget[0];
                             }
                             else if (extra.onCaster != null && extra.onCaster.Count > 0 && e.anyHediff == null)
                                 e.anyHediff = extra.onCaster[0];
+                            if (extra.onCaster != null && extra.onCaster.Count > 0 && e.casterHediff == null)
+                                e.casterHediff = extra.onCaster[0];
                             break;
                         case AbilityExtension_Explosion ex when ex.explosionRadius > 0f && !e.hasEffectRadius:
                             e.hasEffectRadius = true;
@@ -629,6 +635,7 @@ namespace AbilityAI.Vef
                     }
                 }
             if (e.anyHediff == null) e.anyHediff = def.casterHediff;
+            if (e.casterHediff == null) e.casterHediff = def.casterHediff;
             for (int i = 0; i < effectReaders.Count; i++)
             {
                 try { effectReaders[i](def, e); }

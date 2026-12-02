@@ -27,7 +27,7 @@ namespace AbilityAI
     {
         private const float FleshbeastMaxSize = 4.5f;
 
-        private static FieldInfo summonKindField;
+        private static FieldInfo summonKindField, mechSummonField, grappleSizeField;
         private static readonly Dictionary<GeneDef, PawnKindDef> summonKinds = new Dictionary<GeneDef, PawnKindDef>();
         private static readonly Dictionary<PawnKindDef, float> bandwidthCosts = new Dictionary<PawnKindDef, float>();
         private static readonly Dictionary<AbilityCompProperties, bool> mechSummon = new Dictionary<AbilityCompProperties, bool>();
@@ -38,12 +38,18 @@ namespace AbilityAI
             if (!ModsConfig.IsActive("sarg.alphagenes")) return;
             Type extType = AccessTools.TypeByName("AlphaGenes.SummoningGeneDefExtension");
             summonKindField = extType == null ? null : AccessTools.Field(extType, "pawn");
-            if (summonKindField != null && typeof(PawnKindDef).IsAssignableFrom(summonKindField.FieldType))
+            mechSummonField = TypedField("AlphaGenes.CompProperties_AbilitySummon", "isMechanoid", typeof(bool));
+            if (summonKindField != null && typeof(PawnKindDef).IsAssignableFrom(summonKindField.FieldType) && mechSummonField != null)
                 Rules("AlphaGenes.CompAbilityEffect_Summon", SummonReady, null);
             else
-                Log.Warning("[Ability AI] Alpha Genes is loaded but its summoning gene extension has changed shape; its summons may be cast with nothing to summon.");
+                Log.Warning("[Ability AI] Alpha Genes is loaded but its summons have changed shape; they may be cast with nothing to summon.");
+            // A missing field would read as 0 and refuse every target in silence
+            grappleSizeField = TypedField("AlphaGenes.CompProperties_TailGrapple", "maxBodySize", typeof(float));
+            if (grappleSizeField != null)
+                Rules("AlphaGenes.CompTailGrapple", null, (comp, t) => t.Pawn is Pawn p && p.BodySize <= GrappleSize(comp.props));
+            else
+                Log.Warning("[Ability AI] Alpha Genes is loaded but its grapple has changed shape; grapples may be cast at pawns too big to hold.");
             Rules("AlphaGenes.CompMechConversion", null, (comp, t) => t.Pawn is Pawn mech && FreeBandwidth(comp.parent.pawn) >= mech.GetStatValue(StatDefOf.BandwidthCost));
-            Rules("AlphaGenes.CompTailGrapple", null, (comp, t) => t.Pawn is Pawn p && p.BodySize <= GrappleSize(comp.props));
             Rules("AlphaGenes.CompAbsorbFleshbeast", null, (comp, t) => t.Pawn is Pawn p && FleshbeastUtility.IsFleshBeast(p.kindDef)
                 && p.RaceProps.baseBodySize <= FleshbeastMaxSize);
             Rules("AlphaGenes.CompInsanityBlast", null, (comp, t) => t.Pawn is Pawn p && !p.RaceProps.IsMechanoid
@@ -65,6 +71,13 @@ namespace AbilityAI
             AbilityAIInfo.RegisterCompRules(type, canCast, allowsTarget);
         }
 
+        private static FieldInfo TypedField(string typeName, string field, Type fieldType)
+        {
+            Type type = AccessTools.TypeByName(typeName);
+            FieldInfo info = type == null ? null : AccessTools.Field(type, field);
+            return info != null && info.FieldType == fieldType ? info : null;
+        }
+
         private static bool SummonReady(AbilityComp comp)
         {
             Pawn pawn = comp.parent.pawn;
@@ -72,7 +85,7 @@ namespace AbilityAI
             if (kind == null) return false;
             if (!mechSummon.TryGetValue(comp.props, out bool mech))
             {
-                mech = Traverse.Create(comp.props).Field("isMechanoid").GetValue<bool>();
+                mech = (bool)mechSummonField.GetValue(comp.props);
                 mechSummon[comp.props] = mech;
             }
             if (!mech) return true;
@@ -119,7 +132,7 @@ namespace AbilityAI
         {
             if (!grappleSize.TryGetValue(props, out float size))
             {
-                size = Traverse.Create(props).Field("maxBodySize").GetValue<float>();
+                size = (float)grappleSizeField.GetValue(props);
                 grappleSize[props] = size;
             }
             return size;

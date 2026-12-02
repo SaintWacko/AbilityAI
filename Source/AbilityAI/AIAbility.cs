@@ -545,7 +545,7 @@ namespace AbilityAI
                 {
                     bool player = AbilityAIDriver.EvaluatingPlayer;
                     for (int i = 0; i < comps.Count; i++)
-                        if (comps[i].Valid(target, false) && !CompAllowsTarget(comps[i], target, player)) return false;
+                        if (comps[i].Valid(target, false) && !CompAllowsTarget(comps[i], target, player, false)) return false;
                 }
                 return !(ability is Psycast area) || PsycastValidOn(area, target);
             }
@@ -614,9 +614,11 @@ namespace AbilityAI
         private static readonly Dictionary<Type, PlayerAIRule> playerAIRules = new Dictionary<Type, PlayerAIRule>();
         private static readonly HashSet<Type> throwingAICanTarget = new HashSet<Type>();
 
-        private static bool CompAllowsTarget(CompAbilityEffect comp, LocalTargetInfo target, bool playerCaster)
+        // A registered compat rule judges one target; cast at the caster for an area, the target is the caster, which
+        // the area never touches, so those rules are left out there as the comps' Valid are
+        private static bool CompAllowsTarget(CompAbilityEffect comp, LocalTargetInfo target, bool playerCaster, bool askRegistered = true)
         {
-            if (!AbilityAIInfo.CompAllowsTarget(comp, target)) return false;
+            if (askRegistered && !AbilityAIInfo.CompAllowsTarget(comp, target)) return false;
             var type = comp.GetType();
             if (!playerAIRules.TryGetValue(type, out var rule))
             {

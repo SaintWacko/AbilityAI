@@ -44,4 +44,21 @@
     </extraCosts>
   </AbilityAI.AIResourceDef>
 
+  <!-- Alpha Genes' minerals: mineral shock spends them, and the same pool keeps reactive armour and mineral overdrive
+       running -->
+  <AbilityAI.AIResourceDef>
+    <defName>AAI_AlphaMinerals</defName>
+    <label>minerals</label>
+    <limitLabel>Min minerals</limitLabel>
+    <description>This covers every ability that costs minerals.</description>
+    <barColor>(0.45, 0.42, 0.38)</barColor>
+    <defaultFloor>0.3</defaultFloor>
+    <requiredMod>sarg.alphagenes</requiredMod>
+    <geneResource>AlphaGenes.Gene_Resource_Metal</geneResource>
+    <costComp>
+      <type>AlphaGenes.CompProperties_AbilityMineralCost</type>
+      <field>mineralCost</field>
+    </costComp>
+  </AbilityAI.AIResourceDef>
+
 </Defs>

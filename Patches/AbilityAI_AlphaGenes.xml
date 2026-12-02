@@ -1,0 +1,620 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ability AI rules for the abilities Alpha Genes' genes grant (plain vanilla AbilityDefs with Alpha Genes' own
+     comps). Only applied when Alpha Genes is active; each rule sits in its own PatchOperationConditional, so the ones
+     from its Royalty, Anomaly and Phytokin folders apply only when those load. Source/AbilityAI/AlphaGenesCompat.cs
+     adds the checks its comps make only in Apply (a summon with nothing to summon or no bandwidth, a mech too big for
+     the caster's bandwidth, a grapple or absorb on too big a target, an insanity blast on a mech or a psychically deaf
+     pawn, a teratogenic ability with no carcinoma), so the AI never spends a cooldown on a cast that does nothing.
+     The beams (electric discharge, greater fire spew, greater acidic vomit, petrifying gaze) are VEF expandable
+     projectiles: a line to the aimed cell that widens into a blob about 2 tiles round its far end, with nothing hit
+     within 2 tiles of the caster.
+     Left out on purpose: Devour brains and Gene syphon (kill a downed pawn for a lasting gain: which one is the
+     player's call), Bandwidth loop (blows up one of the caster's own mechs), Summon band node (70 day cooldown),
+     Unstable mutation, Adaptive biology, Superadaptive biology (random lasting changes), Unstable regeneration (ages
+     the caster 7 years, can kill it), Reactive armour and Mineral overdrive (toggles with their own gizmo), the four
+     stingers (xenogerm transfers that refuse hostile targets), the pocket plane abilities, Psychic absorption (moves
+     a bad memory onto the caster), Sterilizing breath, Nightling affinity, Summon ocular slinger, Ocular conversion,
+     and the three teratogenic buffs (they spend every carcinoma for a work buff whose size grows with the count). -->
+<Patch>
+  <Operation Class="PatchOperationFindMod">
+    <mods>
+      <li>Alpha Genes</li>
+    </mods>
+    <match Class="PatchOperationSequence">
+      <operations>
+
+        <!-- Acidic detonation: an acid blast within 1.9 of the caster (not the caster), most of the time leaving acid
+             gas. Half a day's cooldown. Nobody of the caster's side and no friendly building within reach. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_AcidicDetonation"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_AcidicDetonation"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_AoEHostileSelf</workerClass>
+                <priority>4</priority>
+                <radius>1.9</radius>
+                <avoidAllies>true</avoidAllies>
+                <avoidBuildings>true</avoidBuildings>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Detonation: a 65 damage bomb blast within 1.9 of the caster (not the caster). As acidic detonation. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_Detonation"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_Detonation"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_AoEHostileSelf</workerClass>
+                <priority>4</priority>
+                <radius>1.9</radius>
+                <avoidAllies>true</avoidAllies>
+                <avoidBuildings>true</avoidBuildings>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Mech IFF scrambler: an enemy mech within 35.9 joins the player for a day, then turns on everyone. Only a
+             mechanitor, only a mech its free bandwidth covers, never a boss. Alpha Genes always hands the mech to the
+             player, whoever casts it, so other factions never use it. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_MechConversion"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_MechConversion"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>5</priority>
+                <targetKinds>Mechanoid</targetKinds>
+                <npc>
+                  <enabled>false</enabled>
+                </npc>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Mech summons: a mech of the caster's faction appears beside it for a day, overseen by the caster, which
+             needs the bandwidth for it. Enemies in sight within 20 of the caster, under the Summons limit for that
+             mech. One day cooldown. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_SummonMilitor"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_SummonMilitor"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Deploy</workerClass>
+                <priority>3</priority>
+                <radius>20</radius>
+                <deployedThing>Mech_Militor</deployedThing>
+              </li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_SummonTesseron"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_SummonTesseron"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Deploy</workerClass>
+                <priority>3</priority>
+                <radius>20</radius>
+                <minTargets>2</minTargets>
+                <deployedThing>Mech_Tesseron</deployedThing>
+              </li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_SummonCentipede"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_SummonCentipede"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Deploy</workerClass>
+                <priority>4</priority>
+                <radius>20</radius>
+                <minTargets>2</minTargets>
+                <deployedThing>Mech_CentipedeBlaster</deployedThing>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Animal summons: the animal of the caster's summoning gene appears beside it, in the caster's faction and
+             hunting whoever is hostile to the caster, for about 4 hours. Enemies in sight within 20 of the caster:
+             1, 2 and 3 for the minor, plain and major summon. One day cooldown, so no Summons limit is counted: which
+             animal comes depends on the gene. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_MinorSummon"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_MinorSummon"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Deploy</workerClass>
+                <priority>2</priority>
+                <radius>20</radius>
+              </li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_Summon"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_Summon"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Deploy</workerClass>
+                <priority>3</priority>
+                <radius>20</radius>
+                <minTargets>2</minTargets>
+              </li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_MajorSummon"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_MajorSummon"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Deploy</workerClass>
+                <priority>4</priority>
+                <radius>20</radius>
+                <minTargets>3</minTargets>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Mineral shock: a 30 blunt clump at an enemy within 5.9, for 10% of the caster's minerals, once a second.
+             The player's pawns keep the minerals floor set on the autocast limits gizmo. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_MineralShock"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_MineralShock"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>2</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Wing-powered jump, as Longjump: a melee pawn closes on its target, a hurt one jumps clear. 6.9 tiles. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_WingPoweredJump"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_WingPoweredJump"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Movement</workerClass>
+                <priority>4</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Pack tactics: for about 17 seconds the caster's own insects within 9.9 are strengthened. Two or more of
+             them in reach, in a fight, not while the caster's aura still runs. Half a day's cooldown. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_InsectRally"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_InsectRally"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_AoEFriendly</workerClass>
+                <priority>4</priority>
+                <combat>InCombat</combat>
+                <radius>9.9</radius>
+                <minTargets>2</minTargets>
+                <targetKinds>Insect</targetKinds>
+                <hediff>AG_InsectRally_Buff</hediff>
+                <unlessCasterHas>AG_InsectRally</unlessCasterHas>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Unstable mind: everyone within 2.9 of the aim, allies too, gets +75% psychic sensitivity and breaks far
+             more easily for about 3 hours. Two or more enemy people not already affected, nobody of the caster's side
+             there. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_UnstableMind"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_UnstableMind"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_AoEHostile</workerClass>
+                <priority>2</priority>
+                <radius>2.9</radius>
+                <minTargets>2</minTargets>
+                <targetKinds>Humanlike</targetKinds>
+                <hediff>AG_UnstableMind</hediff>
+                <avoidAllies>true</avoidAllies>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Tail grapple: a touch that stuns an enemy person for 10 seconds (body size 2.5 at most). The caster walks
+             up to 8 tiles for it. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_TailGrapple"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_TailGrapple"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>3</priority>
+                <targetKinds>Humanlike</targetKinds>
+                <maxRange>8</maxRange>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Speed burst: +25% moving for about 40 seconds. A melee pawn with an enemy in reach of a buff. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_SpeedBurst"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_SpeedBurst"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_SelfBuff</workerClass>
+                <priority>2</priority>
+                <requires>Melee</requires>
+                <hediff>AG_SpeedBurst</hediff>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Electric discharge: 20 electric damage on everything along the line to an enemy within 7.9. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_Zap"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_Zap"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_BeamHostile</workerClass>
+                <priority>3</priority>
+                <coneWidth>4</coneWidth>
+                <radius>2</radius>
+                <avoidAllies>true</avoidAllies>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Greater fire spew: 30 flame and fires along a line up to 16.9. Five day cooldown, so two enemies or more;
+             nobody of the caster's side and no friendly building on it. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_GreaterFireSpew"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_GreaterFireSpew"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_BeamHostile</workerClass>
+                <priority>4</priority>
+                <minTargets>2</minTargets>
+                <coneWidth>4</coneWidth>
+                <radius>2</radius>
+                <avoidAllies>true</avoidAllies>
+                <avoidBuildings>true</avoidBuildings>
+                <startsFires>true</startsFires>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Greater acidic vomit: acid burns along a line to an enemy up to 16.9. As greater fire spew. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_GreaterAcidicVomit"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_GreaterAcidicVomit"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_BeamHostile</workerClass>
+                <priority>4</priority>
+                <minTargets>2</minTargets>
+                <coneWidth>4</coneWidth>
+                <radius>2</radius>
+                <avoidAllies>true</avoidAllies>
+                <avoidBuildings>true</avoidBuildings>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Petrifying gaze: a narrower line to an enemy up to 10.9; each pawn hit is well on the way to turning to
+             stone (lethal at full petrification, which a second gaze usually reaches). Five day cooldown. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_PetrifyingGaze"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_PetrifyingGaze"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_BeamHostile</workerClass>
+                <priority>4</priority>
+                <coneWidth>3</coneWidth>
+                <radius>2</radius>
+                <avoidAllies>true</avoidAllies>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Web: a stunning web at an enemy within 10.9; first at one in the middle of a cast. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_Web"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_Web"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Interrupt</workerClass>
+                <priority>6</priority>
+              </li>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>3</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Insanity blast: an enemy person or animal within 15.9 goes berserk, with a chance by its psychic
+             sensitivity; an enemy standing among other enemies, so it fights its own side, and nobody of the caster's
+             side near it. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_InsanityBlast"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_InsanityBlast"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>4</priority>
+                <targetKinds>Humanlike, Animal</targetKinds>
+                <preferGrouped>true</preferGrouped>
+                <radius>6</radius>
+                <avoidAllies>true</avoidAllies>
+                <exclusive>true</exclusive>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- The three breaths: a spray toward an aim within 12.9, allies too. Banshee scream halves accuracy and
+             dodge for half a day; freezing breath frostbites and chills; noxious breath makes them vomit and adds
+             toxic buildup. Two enemies or more, nobody of the caster's side in it. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_BansheeScream"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_BansheeScream"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_ConeHostile</workerClass>
+                <priority>3</priority>
+                <minTargets>2</minTargets>
+                <hediff>AG_BansheeScream</hediff>
+                <avoidAllies>true</avoidAllies>
+              </li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_FreezingBreath"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_FreezingBreath"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_ConeHostile</workerClass>
+                <priority>3</priority>
+                <minTargets>2</minTargets>
+                <avoidAllies>true</avoidAllies>
+              </li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_NoxiousBreath"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_NoxiousBreath"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_ConeHostile</workerClass>
+                <priority>3</priority>
+                <minTargets>2</minTargets>
+                <hediff>AG_NoxiousBreath</hediff>
+                <avoidAllies>true</avoidAllies>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Teratogenic healing and healing touch spend every carcinoma the caster has, each easing one injury by
+             20; never cast without one. Healing touch is a touch, on anyone of the caster's side within 20. Both in
+             a fight or out of one. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_TeratogenicHealing"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_TeratogenicHealing"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Recovery</workerClass>
+                <priority>4</priority>
+                <combat>Any</combat>
+                <health>Injured</health>
+                <healthThreshold>0.8</healthThreshold>
+              </li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_HealingTouch"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_HealingTouch"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Recovery</workerClass>
+                <priority>4</priority>
+                <combat>Any</combat>
+                <health>Injured</health>
+                <healthThreshold>0.8</healthThreshold>
+                <maxRange>20</maxRange>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Teratogenic touch moves the caster's carcinomas into an enemy: only one already in melee with the caster
+             or an ally, and only while the caster has a carcinoma. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_TeratogenicBurst"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_TeratogenicBurst"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>1</priority>
+                <targetKinds>Humanlike, Animal</targetKinds>
+                <meleeOnly>true</meleeOnly>
+                <maxRange>3</maxRange>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Anomaly -->
+
+        <!-- Tentacle grapple, as tail grapple -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_TentacleGrapple"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_TentacleGrapple"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>3</priority>
+                <targetKinds>Humanlike</targetKinds>
+                <maxRange>8</maxRange>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Flesh bulb, as the disruptor flare pack: two or more enemies not already flashed within 7.9 of where it
+             lands, nobody of the caster's side. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_FleshBulb"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_FleshBulb"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_AoEHostile</workerClass>
+                <priority>3</priority>
+                <radius>7.9</radius>
+                <minTargets>2</minTargets>
+                <targetKinds>Humanlike, Animal, Other</targetKinds>
+                <hediff>DisruptorFlash</hediff>
+                <avoidAllies>true</avoidAllies>
+                <harmless>true</harmless>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Absorb fleshbeast: destroys an enemy fleshbeast within 15.9 (body size 4.5 at most) and heals and
+             strengthens the caster. One day cooldown. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_FleshSack"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_FleshSack"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>5</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Royalty -->
+
+        <!-- Psychic invisibility, as Royalty's Invisibility on the caster: under half health near enemies, held in
+             melee, or with two shooters on it -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_Invisibility"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_Invisibility"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Defensive</workerClass>
+                <priority>6</priority>
+                <minThreats>2</minThreats>
+                <hediff>AG_Invisibility</hediff>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Self skip: the caster skips itself up to 20.9 tiles, in sight, out of danger -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_SelfSkip"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_SelfSkip"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Skip</workerClass>
+                <skipMode>Escape</skipMode>
+                <priority>6</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Vanilla Races Expanded - Phytokin -->
+
+        <!-- Strike eyes: burns out both eyes of an enemy within 9.9, for good. Never at a pawn with no eye left, nor
+             one a faction-mate is already casting it at; other factions only with the Maiming setting. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_StrikeEyes"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_StrikeEyes"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>4</priority>
+                <targetPart>Eye</targetPart>
+                <exclusive>true</exclusive>
+                <npcGate>Maiming</npcGate>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Eye: three thrown eyes at an enemy 2 to 20 tiles off, every 3 seconds -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_EyeProjectile"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_EyeProjectile"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>1</priority>
+                <minRange>2</minRange>
+              </li>
+            </value>
+          </match>
+        </li>
+
+      </operations>
+    </match>
+  </Operation>
+</Patch>

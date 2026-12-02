@@ -673,9 +673,9 @@ namespace AbilityAI
     /// <summary>
     /// Downed hostile: a downed pawn hostile to the caster (Alpha Genes' Devour brains and Gene syphon, which kill
     /// it). Never a prisoner of the colony, nor one with a standing enemy of the caster's within 15 tiles, so the
-    /// caster doesn't walk into the fight for it. Humanlikes only unless targetKinds names another kind. Nearest
-    /// first, within the reach (a walk-up or touch ability: maxRange, default 20). Exclusive by default: two pawns
-    /// walking to the same body waste a cast. Any time.
+    /// caster doesn't walk into the fight for it. Every pawn kind unless targetKinds narrows it. Best
+    /// AIAbility.TargetPreference first (Gene syphon's odds of a useful gene), then nearest, within the reach (a walk-up or touch ability:
+    /// maxRange, default 20). Exclusive by default: two pawns walking to the same body waste a cast. Any time.
     /// Cost: one pass over the map's humanlikes (every pawn when targetKinds names another kind), with k distance
     /// checks for the ones in reach.
     /// </summary>
@@ -705,7 +705,10 @@ namespace AbilityAI
                 float d = (p.Position - pawn.Position).LengthHorizontalSquared;
                 if (d > maxSq || !p.HostileTo(pawn)) continue;
                 if (TargetingUtil.AnyWithin(ctx.Enemies, p.Position, DangerRange * DangerRange)) continue;
-                cands.Add(new TargetingUtil.Cand { pawn = p, score = -d });
+                float pref = ability.TargetPreference(p);
+                if (pref <= 0f) continue;
+                // Preference first: a hundredth of it weighs 1000 squared tiles, more than the default 20-tile reach
+                cands.Add(new TargetingUtil.Cand { pawn = p, score = pref * 1e5f - d });
             }
             return TargetingUtil.FirstValid(cands, ability, out target);
         }

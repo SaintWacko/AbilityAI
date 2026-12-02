@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RimWorld;
+using UnityEngine;
 using Verse;
 
 namespace AbilityAI
@@ -100,7 +101,10 @@ namespace AbilityAI
         {
             public Func<AbilityComp, bool> canCast;
             public Func<AbilityComp, LocalTargetInfo, bool> allowsTarget;
+            public Func<AbilityComp, LocalTargetInfo, float> preference;
         }
+
+        internal static bool AnyTargetPreference { get; private set; }
 
         // By the comp's exact runtime type: a lookup per comp on every ready check, so no walk up the base types
         private static readonly Dictionary<Type, CompRules> compRules = new Dictionary<Type, CompRules>();
@@ -116,8 +120,30 @@ namespace AbilityAI
         public static void RegisterCompRules(Type compType, Func<AbilityComp, bool> canCast, Func<AbilityComp, LocalTargetInfo, bool> allowsTarget)
         {
             if (compType == null) throw new ArgumentNullException(nameof(compType));
-            if (canCast == null && allowsTarget == null) return;
-            compRules[compType] = new CompRules { canCast = canCast, allowsTarget = allowsTarget };
+            RegisterCompRules(compType, canCast, allowsTarget, null);
+        }
+
+        /// <summary>RegisterCompRules, with preference: for an effect whose outcome is a gamble on the target, how
+        /// likely a cast at a target allowsTarget passed is to be worth it, 0 to 1 (clamped). Workers that rank by it
+        /// (Downed hostile) try the best first, ahead of distance; the others ignore it.</summary>
+        public static void RegisterCompRules(Type compType, Func<AbilityComp, bool> canCast, Func<AbilityComp, LocalTargetInfo, bool> allowsTarget,
+            Func<AbilityComp, LocalTargetInfo, float> preference)
+        {
+            if (compType == null) throw new ArgumentNullException(nameof(compType));
+            if (canCast == null && allowsTarget == null && preference == null) return;
+            compRules[compType] = new CompRules { canCast = canCast, allowsTarget = allowsTarget, preference = preference };
+            if (preference != null) AnyTargetPreference = true;
+        }
+
+        internal static float CompTargetPreference(AbilityComp comp, LocalTargetInfo target)
+        {
+            if (!compRules.TryGetValue(comp.GetType(), out var rules) || rules.preference == null) return 1f;
+            try { return Mathf.Clamp01(rules.preference(comp, target)); }
+            catch (Exception e)
+            {
+                Drop(comp, e);
+                return 0f;
+            }
         }
 
         internal static bool CompAllowsCast(AbilityComp comp)

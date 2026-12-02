@@ -156,6 +156,11 @@ namespace AbilityAI
 
         public bool Valid(LocalTargetInfo target) => ValidIgnoringRange(target) && ValidInRange(target);
 
+        /// <summary>How much this cast is worth at a target its effects would accept, 0 to 1, for an effect whose
+        /// outcome is a gamble on the target (a random gene taken). 1 unless something says otherwise. Read by the
+        /// workers that rank by it (Downed hostile) ahead of distance.</summary>
+        public virtual float TargetPreference(LocalTargetInfo target) => 1f;
+
         /// <summary>Psyfocus the cast would cost at this target; without a target, the least it can cost. 0 for
         /// anything that isn't a psycast.</summary>
         public abstract float PsyfocusCost(LocalTargetInfo target);
@@ -574,6 +579,16 @@ namespace AbilityAI
         // The verb's check runs every comp's Valid on the target again, which an area cast at the caster fails (see
         // ValidIgnoringRange); the caster is always in range of itself
         // A walk-up ability's verb would refuse every target past its next cell; as a touch verb, reachable will do
+        public override float TargetPreference(LocalTargetInfo target)
+        {
+            var comps = ability.comps;
+            if (comps == null || !AbilityAIInfo.AnyTargetPreference) return 1f;
+            float pref = 1f;
+            for (int i = 0; i < comps.Count; i++)
+                pref *= AbilityAIInfo.CompTargetPreference(comps[i], target);
+            return pref;
+        }
+
         public override bool ValidInRange(LocalTargetInfo target)
         {
             if (AreaAroundCaster(target)) return true;

@@ -24,8 +24,10 @@ namespace AbilityAI
     /// - The teratogenic comps spend the caster's carcinomas and do nothing without one.
     /// - CompDevourBrain needs a brain and skills to read; CompGeneSyphon refuses VRE Android's androids (a
     ///   "VREA_Power" gene) and takes a random gene from the target's whole list (its own filter compares Gene
-    ///   objects, so excludes nothing); asking for one whose def the caster lacks makes a new gene possible, not
-    ///   certain. CompDevourBrain throws on a victim whose best skill is a modded one.
+    ///   objects, so excludes nothing). A target needs a useful gene: one whose def the caster lacks that costs
+    ///   metabolism or is archite (vanilla's measure of a gene worth having; cosmetic genes cost nothing, drawbacks
+    ///   give metabolism back). Targets rank by the odds of drawing one, which is all the AI can choose: the draw
+    ///   itself is still Alpha Genes'. CompDevourBrain throws on a victim whose best skill is a modded one.
     ///   Both kill the target, and their rules carry the InstantKill gate.
     /// - CompDevourBrain's buff (one of twelve AG_Devoured hediffs, two days) replaces any other: not cast while one is
     ///   up, or a 1000-tick cooldown would eat every downed enemy in turn for nothing.
@@ -69,7 +71,8 @@ namespace AbilityAI
                 if (def.defName.StartsWith("AG_Devoured")) devouredBuffs.Add(def);
             Rules("AlphaGenes.CompDevourBrain", comp => !HasAny(comp.parent.pawn, devouredBuffs),
                 (comp, t) => t.Pawn is Pawn p && p.health.hediffSet.GetBrain() != null && TopSkillHasBuff(p));
-            Rules("AlphaGenes.CompGeneSyphon", null, (comp, t) => t.Pawn is Pawn p && Syphonable(comp.parent.pawn, p));
+            Rules("AlphaGenes.CompGeneSyphon", null, (comp, t) => t.Pawn is Pawn p && SyphonOdds(comp.parent.pawn, p) > 0f,
+                (comp, t) => t.Pawn is Pawn p ? SyphonOdds(comp.parent.pawn, p) : 0f);
         }
 
         private static readonly List<HediffDef> devouredBuffs = new List<HediffDef>();
@@ -100,20 +103,24 @@ namespace AbilityAI
             return false;
         }
 
-        private static bool Syphonable(Pawn caster, Pawn target)
+        // The share of the target's genes (the whole list, as the comp draws from) that would be useful to the caster;
+        // 0 for a VRE android, which the comp refuses
+        private static float SyphonOdds(Pawn caster, Pawn target)
         {
             var genes = target.genes?.GenesListForReading;
-            if (genes == null || caster.genes == null) return false;
-            bool any = false;
+            if (genes == null || genes.Count == 0 || caster.genes == null) return 0f;
+            int useful = 0;
             for (int i = 0; i < genes.Count; i++)
             {
-                if (genes[i].def.defName == "VREA_Power") return false;
-                if (!any && caster.genes.GetGene(genes[i].def) == null) any = true;
+                GeneDef def = genes[i].def;
+                if (def.defName == "VREA_Power") return 0f;
+                if ((def.biostatMet < 0 || def.biostatArc > 0) && caster.genes.GetGene(def) == null) useful++;
             }
-            return any;
+            return (float)useful / genes.Count;
         }
 
-        private static void Rules(string typeName, Func<AbilityComp, bool> canCast, Func<AbilityComp, LocalTargetInfo, bool> allowsTarget)
+        private static void Rules(string typeName, Func<AbilityComp, bool> canCast, Func<AbilityComp, LocalTargetInfo, bool> allowsTarget,
+            Func<AbilityComp, LocalTargetInfo, float> preference = null)
         {
             Type type = AccessTools.TypeByName(typeName);
             if (type == null)
@@ -121,7 +128,7 @@ namespace AbilityAI
                 Log.Warning($"[Ability AI] Alpha Genes is loaded but {typeName} wasn't found; its abilities may waste a cast.");
                 return;
             }
-            AbilityAIInfo.RegisterCompRules(type, canCast, allowsTarget);
+            AbilityAIInfo.RegisterCompRules(type, canCast, allowsTarget, preference);
         }
 
         private static FieldInfo TypedField(string typeName, string field, Type fieldType)

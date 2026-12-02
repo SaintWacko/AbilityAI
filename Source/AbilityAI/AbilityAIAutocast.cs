@@ -408,7 +408,21 @@ namespace AbilityAI
         {
             var v = def?.verbProperties;
             // targetable: a targetRequired, untargetable verb is a self-cast (AbilityAIUtility.IsSelfCast)
-            return v != null && v.range <= 0f && v.targetable && def.targetRequired;
+            return v != null && v.targetable && def.targetRequired && (v.range <= 0f || WalksUp(def));
+        }
+
+        private static readonly Dictionary<AbilityDef, bool> walksUp = new Dictionary<AbilityDef, bool>();
+
+        /// <summary>A rule on the def sets walkUp (AbilityAIExtension.walkUp).</summary>
+        internal static bool WalksUp(AbilityDef def)
+        {
+            if (walksUp.TryGetValue(def, out bool walks)) return walks;
+            var exts = def.modExtensions;
+            if (exts != null)
+                for (int i = 0; i < exts.Count && !walks; i++)
+                    walks = exts[i] is AbilityAIExtension ext && ext.walkUp;
+            walksUp[def] = walks;
+            return walks;
         }
 
         // A Movement rule (Power Leap, Shadowskip, Ghostwalk) or a Skip Escape rule (Royalty's Skip) moves the caster in

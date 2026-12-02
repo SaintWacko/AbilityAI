@@ -8,13 +8,12 @@
      The beams (electric discharge, greater fire spew, greater acidic vomit, petrifying gaze) are VEF expandable
      projectiles: a line to the aimed cell that widens into a blob about 2 tiles round its far end, with nothing hit
      within 2 tiles of the caster.
-     Left out on purpose: Devour brains and Gene syphon (kill a downed pawn for a lasting gain: which one is the
-     player's call), Bandwidth loop (blows up one of the caster's own mechs), Summon band node (70 day cooldown),
+     Left out on purpose: Bandwidth loop (blows up one of the caster's own mechs), Summon band node (70 day cooldown),
      Unstable mutation, Adaptive biology, Superadaptive biology (random lasting changes), Unstable regeneration (ages
      the caster 7 years, can kill it), Reactive armour and Mineral overdrive (toggles with their own gizmo), the four
      stingers (xenogerm transfers that refuse hostile targets), the pocket plane abilities, Psychic absorption (moves
-     a bad memory onto the caster), Sterilizing breath, Nightling affinity, Summon ocular slinger, Ocular conversion,
-     and the three teratogenic buffs (they spend every carcinoma for a work buff whose size grows with the count). -->
+     a bad memory onto the caster), Sterilizing breath, Nightling affinity, Summon ocular slinger
+     and Ocular conversion. -->
 <Patch>
   <Operation Class="PatchOperationFindMod">
     <mods>
@@ -468,6 +467,87 @@
                 <health>Injured</health>
                 <healthThreshold>0.8</healthThreshold>
                 <maxRange>20</maxRange>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- The teratogenic buffs spend every carcinoma the caster has for a buff that lasts a day per carcinoma and
+             grows with the count, so the more it waits the bigger it gets: autocast is the player's choice.
+             Coordination (manipulation and sight) and swiftness (moving and work speed) go on in a fight; stamina
+             (blood filtration and breathing) when the caster is sick. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_TeratogenicManipulation"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_TeratogenicManipulation"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_SelfBuff</workerClass>
+                <priority>2</priority>
+                <hediff>AG_TeratogenicManipulation</hediff>
+              </li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_TeratogenicSwiftness"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_TeratogenicSwiftness"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_SelfBuff</workerClass>
+                <priority>2</priority>
+                <hediff>AG_TeratogenicSwiftness</hediff>
+              </li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_TeratogenicStamina"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_TeratogenicStamina"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Recovery</workerClass>
+                <priority>3</priority>
+                <combat>Any</combat>
+                <health>Disease</health>
+                <hediff>AG_TeratogenicStamina</hediff>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Devour brains and gene syphon kill a downed enemy person within 20 tiles: the caster walks up and takes its
+             brain (a two-day buff by the victim's best skill) or a random gene. Never with a standing enemy within 15
+             tiles of the body, never a prisoner; devour brains not while its buff is up. Other factions only with the
+             instant-kill setting. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_DevourBrains"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_DevourBrains"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_DownedHostile</workerClass>
+                <priority>1</priority>
+                <targetKinds>Humanlike</targetKinds>
+                <walkUp>true</walkUp>
+                <npcGate>InstantKill</npcGate>
+              </li>
+            </value>
+          </match>
+        </li>
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AG_GeneSyphon"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AG_GeneSyphon"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_DownedHostile</workerClass>
+                <priority>1</priority>
+                <targetKinds>Humanlike</targetKinds>
+                <walkUp>true</walkUp>
+                <npcGate>InstantKill</npcGate>
               </li>
             </value>
           </match>

@@ -633,6 +633,10 @@ namespace AbilityAI
         public float coneWidth = -1f;
         /// <summary>Bloodfeed: whom this rule feeds on.</summary>
         public AbilityAIFeedOn feedOn;
+        /// <summary>For a vanilla ability whose plain verb reaches only the next cell (Alpha Genes' Devour brains, range
+        /// 1.9): its casts walk up to the target first, as a touch ability's do, and it is treated as one everywhere
+        /// (reach maxRange, default 20; plain "Autocast"). Any rule on the def turns it on for the def.</summary>
+        public bool walkUp;
         /// <summary>Recast: the thing the ability leaves behind that the player's colonists keep up.</summary>
         public ThingDef recastThing;
         /// <summary>Zone: what the ability is cast at in its zone (or, for Prisoners, without one).</summary>

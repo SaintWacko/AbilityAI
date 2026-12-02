@@ -671,6 +671,47 @@ namespace AbilityAI
     }
 
     /// <summary>
+    /// Downed hostile: a downed pawn hostile to the caster (Alpha Genes' Devour brains and Gene syphon, which kill
+    /// it). Never a prisoner of the colony, nor one with a standing enemy of the caster's within 15 tiles, so the
+    /// caster doesn't walk into the fight for it. Humanlikes only unless targetKinds names another kind. Nearest
+    /// first, within the reach (a walk-up or touch ability: maxRange, default 20). Exclusive by default: two pawns
+    /// walking to the same body waste a cast. Any time.
+    /// Cost: one pass over the map's humanlikes (every pawn when targetKinds names another kind), with k distance
+    /// checks for the ones in reach.
+    /// </summary>
+    public class AbilityAIWorker_DownedHostile : AbilityAIWorker
+    {
+        protected override AbilityAICombat DefaultCombat => AbilityAICombat.Any;
+        protected override bool DefaultExclusive => true;
+        public override bool TargetsEnemies => true;
+        private const float DangerRange = 15f;
+        private const AbilityAITargetKinds NotHumanlike =
+            AbilityAITargetKinds.Animal | AbilityAITargetKinds.Mechanoid | AbilityAITargetKinds.Other | AbilityAITargetKinds.Insect;
+        private static readonly List<TargetingUtil.Cand> cands = new List<TargetingUtil.Cand>();
+
+        public override bool TryFindTarget(AbilityAIContext ctx, AIAbility ability, out LocalTargetInfo target, out LocalTargetInfo dest)
+        {
+            dest = LocalTargetInfo.Invalid;
+            Pawn pawn = ctx.pawn;
+            float range = TargetingUtil.Reach(ability, ext);
+            float maxSq = range * range;
+            var list = (ext.targetKinds & NotHumanlike) == 0 ? ctx.map.mapPawns.AllHumanlikeSpawned : ctx.map.mapPawns.AllPawnsSpawned;
+            cands.Clear();
+            for (int i = 0; i < list.Count; i++)
+            {
+                Pawn p = list[i];
+                if (!p.Downed || p.Dead || p == pawn || p.IsPrisonerOfColony || !AbilityAIUtility.Fits(ext, p)) continue;
+                if (ext.targetPart != null && !AbilityAIUtility.HasPart(p, ext.targetPart)) continue;
+                float d = (p.Position - pawn.Position).LengthHorizontalSquared;
+                if (d > maxSq || !p.HostileTo(pawn)) continue;
+                if (TargetingUtil.AnyWithin(ctx.Enemies, p.Position, DangerRange * DangerRange)) continue;
+                cands.Add(new TargetingUtil.Cand { pawn = p, score = -d });
+            }
+            return TargetingUtil.FirstValid(cands, ability, out target);
+        }
+    }
+
+    /// <summary>
     /// Bloodfeed: a sanguophage's bite (vanilla's Bloodfeed), out of combat. One rule per feedOn, tried by priority:
     /// downed enemies whenever the caster has room for the bite's hemogen, then the colony's prisoners and its own
     /// people only once its hemogen is under the target its owner set (vanilla's ShouldConsumeHemogenNow, the same

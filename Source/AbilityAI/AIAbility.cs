@@ -501,7 +501,7 @@ namespace AbilityAI
         public override bool UsesCharges => ability.UsesCharges;
         public override int RemainingCharges => ability.RemainingCharges;
         public override bool IsPsycast => ability is Psycast;
-        public override float Range => ability.verb.EffectiveRange;
+        public override float Range => AbilityAIAutocast.WalksUp(ability.def) ? 0f : ability.verb.EffectiveRange;
         public override float DefaultRadius => ability.def.HasAreaOfEffect ? ability.def.EffectRadius : 0f;
 
         // No target needed, or an untargetable verb that may target itself. (Range 0 alone isn't: the Word of
@@ -573,7 +573,14 @@ namespace AbilityAI
 
         // The verb's check runs every comp's Valid on the target again, which an area cast at the caster fails (see
         // ValidIgnoringRange); the caster is always in range of itself
-        public override bool ValidInRange(LocalTargetInfo target) => AreaAroundCaster(target) || ability.verb.ValidateTarget(target, false);
+        // A walk-up ability's verb would refuse every target past its next cell; as a touch verb, reachable will do
+        public override bool ValidInRange(LocalTargetInfo target)
+        {
+            if (AreaAroundCaster(target)) return true;
+            if (!AbilityAIAutocast.WalksUp(ability.def)) return ability.verb.ValidateTarget(target, false);
+            return ability.verb is Verb_CastAbility v && v.IsApplicableTo(target)
+                && ability.pawn.CanReach(target, PathEndMode.Touch, ability.pawn.NormalMaxDanger());
+        }
 
         public override float PsyfocusCost(LocalTargetInfo target)
         {
@@ -583,7 +590,19 @@ namespace AbilityAI
 
         public override float HeatGain => ability is Psycast ? ability.def.EntropyGain : 0f;
 
-        public override Job MakeCastJob(LocalTargetInfo target, LocalTargetInfo dest) => ability.GetJob(target, dest);
+        private static JobDef castMelee;
+
+        // Vanilla's touch job walks to the target and then casts the same verb; any Verb_CastAbility will do
+        public override Job MakeCastJob(LocalTargetInfo target, LocalTargetInfo dest)
+        {
+            Job job = ability.GetJob(target, dest);
+            if (job != null && AbilityAIAutocast.WalksUp(ability.def))
+            {
+                if (castMelee == null) castMelee = DefDatabase<JobDef>.GetNamed("CastAbilityOnThingMelee");
+                job.def = castMelee;
+            }
+            return job;
+        }
 
         // The comp's own CanHitTarget and CanPlaceSelectedTargetAt read the targeting UI's selection, so the Skip
         // worker applies the rule itself

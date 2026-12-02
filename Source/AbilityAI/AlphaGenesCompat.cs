@@ -22,6 +22,11 @@ namespace AbilityAI
     /// - CompAbsorbFleshbeast takes only fleshbeasts up to body size 4.5.
     /// - CompInsanityBlast never works on a mech, and rolls against psychic sensitivity, so a deaf target never breaks.
     /// - The teratogenic comps spend the caster's carcinomas and do nothing without one.
+    /// - CompDevourBrain needs a brain and skills to read; CompGeneSyphon refuses VRE Android's androids (a
+    ///   "VREA_Power" gene) and takes a random gene, so a target needs one whose def the caster lacks to be worth it.
+    ///   Both kill the target, and their rules carry the InstantKill gate.
+    /// - CompDevourBrain's buff (one of twelve AG_Devoured hediffs, two days) replaces any other: not cast while one is
+    ///   up, or a 1000-tick cooldown would eat every downed enemy in turn for nothing.
     /// </summary>
     internal static class AlphaGenesCompat
     {
@@ -58,6 +63,34 @@ namespace AbilityAI
             Rules("AlphaGenes.CompTeratogenicHealing", hasCarcinoma, null);
             Rules("AlphaGenes.CompTeratogenicHediff", hasCarcinoma, null);
             Rules("AlphaGenes.CompTeratogenicTransfer", hasCarcinoma, null);
+            foreach (var def in DefDatabase<HediffDef>.AllDefsListForReading)
+                if (def.defName.StartsWith("AG_Devoured")) devouredBuffs.Add(def);
+            Rules("AlphaGenes.CompDevourBrain", comp => !HasAny(comp.parent.pawn, devouredBuffs),
+                (comp, t) => t.Pawn is Pawn p && p.skills != null && p.health.hediffSet.GetBrain() != null);
+            Rules("AlphaGenes.CompGeneSyphon", null, (comp, t) => t.Pawn is Pawn p && Syphonable(comp.parent.pawn, p));
+        }
+
+        private static readonly List<HediffDef> devouredBuffs = new List<HediffDef>();
+
+        private static bool HasAny(Pawn pawn, List<HediffDef> defs)
+        {
+            var set = pawn.health.hediffSet;
+            for (int i = 0; i < defs.Count; i++)
+                if (set.HasHediff(defs[i])) return true;
+            return false;
+        }
+
+        private static bool Syphonable(Pawn caster, Pawn target)
+        {
+            var genes = target.genes?.GenesListForReading;
+            if (genes == null || caster.genes == null) return false;
+            bool any = false;
+            for (int i = 0; i < genes.Count; i++)
+            {
+                if (genes[i].def.defName == "VREA_Power") return false;
+                if (!any && caster.genes.GetGene(genes[i].def) == null) any = true;
+            }
+            return any;
         }
 
         private static void Rules(string typeName, Func<AbilityComp, bool> canCast, Func<AbilityComp, LocalTargetInfo, bool> allowsTarget)

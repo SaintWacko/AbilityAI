@@ -457,6 +457,11 @@ namespace AbilityAI
                 try
                 {
                     if (comps[i].GizmoDisabled(out reason)) return false;
+                    if (!AbilityAIInfo.CompAllowsCast(comps[i]))
+                    {
+                        reason = "a compatibility rule refused it";
+                        return false;
+                    }
                     if (player && comps[i] is CompAbilityEffect effect && effect.ShouldHideGizmo)
                     {
                         reason = "its gizmo is hidden";
@@ -611,6 +616,7 @@ namespace AbilityAI
 
         private static bool CompAllowsTarget(CompAbilityEffect comp, LocalTargetInfo target, bool playerCaster)
         {
+            if (!AbilityAIInfo.CompAllowsTarget(comp, target)) return false;
             var type = comp.GetType();
             if (!playerAIRules.TryGetValue(type, out var rule))
             {

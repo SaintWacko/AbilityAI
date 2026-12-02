@@ -337,6 +337,8 @@ namespace AbilityAI
         Shielded = 32,
         /// <summary>A pawn with a psylink, whatever its race (VPE's heat pearls fill only their neural heat). Not in All.</summary>
         Psycaster = 64,
+        /// <summary>An insect, whatever its faction (Alpha Genes' pack tactics rallies only insects). Not in All.</summary>
+        Insect = 128,
     }
 
     /// <summary>A kind of ability other factions use only while a setting allows it (AbilityAINpcGates). The

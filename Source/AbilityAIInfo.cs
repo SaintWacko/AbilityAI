@@ -96,6 +96,60 @@ namespace AbilityAI
             return false;
         }
 
+        private class CompRules
+        {
+            public Func<AbilityComp, bool> canCast;
+            public Func<AbilityComp, LocalTargetInfo, bool> allowsTarget;
+        }
+
+        // By the comp's exact runtime type: a lookup per comp on every ready check, so no walk up the base types
+        private static readonly Dictionary<Type, CompRules> compRules = new Dictionary<Type, CompRules>();
+        private static readonly HashSet<Type> throwingCompRules = new HashSet<Type>();
+
+        /// <summary>For a comp whose own GizmoDisabled and AICanTargetNow don't say when its cast would do nothing:
+        /// an effect that checks its conditions only in Apply, posts a message and spends the cooldown. canCast is
+        /// asked with the ability's other readiness checks, allowsTarget for each target the workers pick; either may
+        /// be null. Both apply to every caster, the player's pawns too, and only to comps of exactly compType. Keyed by
+        /// Type rather than generic so a compat class can register a mod's comp by name, by reflection, with no
+        /// reference to its assembly. Keep them to field reads and cached stats: they run every evaluation. One that
+        /// throws refuses, and that comp type's rules are dropped for the session.</summary>
+        public static void RegisterCompRules(Type compType, Func<AbilityComp, bool> canCast, Func<AbilityComp, LocalTargetInfo, bool> allowsTarget)
+        {
+            if (compType == null) throw new ArgumentNullException(nameof(compType));
+            if (canCast == null && allowsTarget == null) return;
+            compRules[compType] = new CompRules { canCast = canCast, allowsTarget = allowsTarget };
+        }
+
+        internal static bool CompAllowsCast(AbilityComp comp)
+        {
+            if (compRules.Count == 0 || !compRules.TryGetValue(comp.GetType(), out var rules) || rules.canCast == null) return true;
+            try { return rules.canCast(comp); }
+            catch (Exception e)
+            {
+                Drop(comp, e);
+                return false;
+            }
+        }
+
+        internal static bool CompAllowsTarget(AbilityComp comp, LocalTargetInfo target)
+        {
+            if (compRules.Count == 0 || !compRules.TryGetValue(comp.GetType(), out var rules) || rules.allowsTarget == null) return true;
+            try { return rules.allowsTarget(comp, target); }
+            catch (Exception e)
+            {
+                Drop(comp, e);
+                return false;
+            }
+        }
+
+        private static void Drop(AbilityComp comp, Exception e)
+        {
+            Type type = comp.GetType();
+            compRules.Remove(type);
+            if (throwingCompRules.Add(type))
+                Log.Error($"[Ability AI] The compatibility rules for {type.FullName} threw on {comp.parent?.def?.defName}; they are no longer asked, so its casts may be wasted: {e}");
+        }
+
         /// <summary>The info for this comp: its own IAbilityAIInfo, else a registered reader's answer, else null.</summary>
         public static IAbilityAIInfo Of(AbilityCompProperties props)
         {

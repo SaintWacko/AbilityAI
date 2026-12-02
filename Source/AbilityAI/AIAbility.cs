@@ -596,7 +596,8 @@ namespace AbilityAI
         public override Job MakeCastJob(LocalTargetInfo target, LocalTargetInfo dest)
         {
             Job job = ability.GetJob(target, dest);
-            if (job != null && AbilityAIAutocast.WalksUp(ability.def))
+            // Only over the default job: an ability with a job of its own keeps its driver
+            if (job != null && job.def == JobDefOf.CastAbilityOnThing && AbilityAIAutocast.WalksUp(ability.def))
             {
                 if (castMelee == null) castMelee = DefDatabase<JobDef>.GetNamed("CastAbilityOnThingMelee");
                 job.def = castMelee;

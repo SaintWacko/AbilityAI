@@ -23,7 +23,9 @@ namespace AbilityAI
     /// - CompInsanityBlast never works on a mech, and rolls against psychic sensitivity, so a deaf target never breaks.
     /// - The teratogenic comps spend the caster's carcinomas and do nothing without one.
     /// - CompDevourBrain needs a brain and skills to read; CompGeneSyphon refuses VRE Android's androids (a
-    ///   "VREA_Power" gene) and takes a random gene, so a target needs one whose def the caster lacks to be worth it.
+    ///   "VREA_Power" gene) and takes a random gene from the target's whole list (its own filter compares Gene
+    ///   objects, so excludes nothing); asking for one whose def the caster lacks makes a new gene possible, not
+    ///   certain. CompDevourBrain throws on a victim whose best skill is a modded one.
     ///   Both kill the target, and their rules carry the InstantKill gate.
     /// - CompDevourBrain's buff (one of twelve AG_Devoured hediffs, two days) replaces any other: not cast while one is
     ///   up, or a 1000-tick cooldown would eat every downed enemy in turn for nothing.
@@ -66,11 +68,29 @@ namespace AbilityAI
             foreach (var def in DefDatabase<HediffDef>.AllDefsListForReading)
                 if (def.defName.StartsWith("AG_Devoured")) devouredBuffs.Add(def);
             Rules("AlphaGenes.CompDevourBrain", comp => !HasAny(comp.parent.pawn, devouredBuffs),
-                (comp, t) => t.Pawn is Pawn p && p.skills != null && p.health.hediffSet.GetBrain() != null);
+                (comp, t) => t.Pawn is Pawn p && p.health.hediffSet.GetBrain() != null && TopSkillHasBuff(p));
             Rules("AlphaGenes.CompGeneSyphon", null, (comp, t) => t.Pawn is Pawn p && Syphonable(comp.parent.pawn, p));
         }
 
         private static readonly List<HediffDef> devouredBuffs = new List<HediffDef>();
+
+        private static HashSet<SkillDef> buffedSkills;
+
+        // The comp's buffs are keyed by the twelve vanilla skills only: a modded skill as the victim's best throws a
+        // KeyNotFoundException in its Apply. MaxBy keeps the first of equal levels, as here.
+        private static bool TopSkillHasBuff(Pawn p)
+        {
+            var skills = p.skills?.skills;
+            if (skills == null || skills.Count == 0) return false;
+            if (buffedSkills == null)
+                buffedSkills = new HashSet<SkillDef> { SkillDefOf.Shooting, SkillDefOf.Melee, SkillDefOf.Construction, SkillDefOf.Mining,
+                    SkillDefOf.Cooking, SkillDefOf.Plants, SkillDefOf.Animals, SkillDefOf.Crafting, SkillDefOf.Artistic,
+                    SkillDefOf.Medicine, SkillDefOf.Social, SkillDefOf.Intellectual };
+            SkillRecord top = skills[0];
+            for (int i = 1; i < skills.Count; i++)
+                if (skills[i].levelInt > top.levelInt) top = skills[i];
+            return buffedSkills.Contains(top.def);
+        }
 
         private static bool HasAny(Pawn pawn, List<HediffDef> defs)
         {

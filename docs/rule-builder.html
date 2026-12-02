@@ -193,6 +193,9 @@ const W = {
   Bloodfeed: { cls: "Bloodfeed", label: "Bloodfeed", combat: "OutOfCombat",
     summary: "A sanguophage's bite, out of combat. One rule per feedOn group, tried by priority. Never a bite that would kill. The shipped rules turn it off for other factions with an npc block.",
     required: ["feedOn"], suggest: ["priority"] },
+  DownedHostile: { cls: "DownedHostile", label: "Downed hostile", combat: "Any",
+    summary: "A downed pawn hostile to the caster, nearest first (Alpha Genes' Devour brains and Gene syphon). Never a prisoner of the colony or one with a standing enemy within 15 tiles. Exclusive by default. For an ability that kills, add npcGate InstantKill.",
+    suggest: ["priority", "targetKinds", "walkUp", "npcGate"] },
   Barrier: { cls: "Barrier", label: "Barrier",
     summary: "Self-cast a projectile barrier when enough shooters outside it aim at the caster's side inside it (Guardian Skipbarrier). The AI drops it again once the fire stops. The player's pawns only while drafted.",
     required: ["hediff"], suggest: [] },
@@ -214,7 +217,7 @@ const W = {
 };
 const HOSTILE = ["AoEHostile", "AoEHostileSelf", "ConeHostile", "BeamHostile", "TargetHostile", "Interrupt"];
 const DRIVER = Object.keys(W).filter(k => !W[k].work);
-const TARGETS_PAWNS = HOSTILE.concat(["AoEFriendly", "SelfBuff", "TargetFriendly", "Defensive", "Rescue", "Recovery", "Calm", "Skip", "Bloodfeed"]);
+const TARGETS_PAWNS = HOSTILE.concat(["AoEFriendly", "SelfBuff", "TargetFriendly", "Defensive", "Rescue", "Recovery", "Calm", "Skip", "Bloodfeed", "DownedHostile"]);
 const RANGED = DRIVER.filter(k => !["Cover", "Barrier", "ShedHeat"].includes(k));
 const WORDS = ["TargetHostile", "TargetFriendly", "Recovery", "Calm", "Zone"];
 const APPROACH = ["AoEHostile", "AoEHostileSelf", "ConeHostile", "BeamHostile", "TargetHostile", "AoEFriendly"];
@@ -354,6 +357,8 @@ const FIELDS = [
     doc: "Cone: width at the far end. Beam: width all along (at least 1.5), the margin kept clear of allies. Unset reads it from the effects, else 1 (a line)." },
   { n: "feedOn", t: "enum:feedOn", d: null, w: ["Bloodfeed"],
     doc: "Whom this rule feeds on (unset reads as DownedEnemies). DownedEnemies whenever there's room for the bite; Prisoners and Colony once the caster's hemogen is under its target." },
+  { n: "walkUp", t: "bool", d: "false", w: ["DownedHostile", "TargetHostile", "TargetFriendly", "Defensive", "Recovery", "Rescue", "Calm", "Interrupt", "Firefighting", "Bloodfeed"],
+    doc: "For a vanilla ability whose plain verb reaches only the next cell (range 1.9): the cast walks up to the target first, as a touch ability's does, and the reach is maxRange (default 20). Any rule on the ability turns it on for the whole ability. Only the single-target workers read the reach." },
   { n: "recastThing", t: "def", d: null, w: ["Recast"], defType: "ThingDef",
     doc: "The thing the ability leaves behind that the colonists keep up. Its class must hold comps (ThingWithComps)." },
   { n: "zoneTarget", t: "enum:zoneTarget", d: null, w: ["Zone"],
@@ -909,7 +914,7 @@ function render() {
     ["At enemies", ["AoEHostile", "AoEHostileSelf", "ConeHostile", "BeamHostile", "TargetHostile", "Interrupt", "Deploy"]],
     ["For allies or the caster", ["AoEFriendly", "SelfBuff", "TargetFriendly", "Defensive", "Rescue", "Recovery", "Calm", "Firefighting"]],
     ["Moving and cover", ["Movement", "Skip", "Cover", "Barrier"]],
-    ["Special", ["Bloodfeed", "ShedHeat", "GroupLink"]],
+    ["Special", ["Bloodfeed", "DownedHostile", "ShedHeat", "GroupLink"]],
     ["Colonist work (player only)", ["Recast", "Zone", "Spot"]],
   ];
   for (const [g, ks] of groups) {

@@ -694,6 +694,26 @@ A sanguophage's bite. One rule per `feedOn`, tried by priority. Never a bite tha
 </li>
 ```
 
+#### Downed hostile
+
+A downed pawn hostile to the caster, nearest first, for an ability that takes something from it (Alpha Genes' Devour brains and Gene syphon, which kill it). Never a prisoner of the colony, nor one with a standing enemy of the caster's within 15 tiles, so the caster doesn't walk into a fight for it. Every pawn kind unless `targetKinds` narrows it (the shipped rules name `Humanlike`); `targetPart` is honoured. Exclusive by default, so two pawns don't walk to the same body. Any time. An ability that kills should carry `npcGate` `InstantKill`.
+
+| Field | Default | What it does |
+|---|---|---|
+| `maxRange` | 20 | How far to look, for a touch or `walkUp` ability. Otherwise it caps the ability's range. |
+| `walkUp` | false | For a vanilla ability whose plain verb reaches only the next cell (range 1.9): the cast walks up to the target first, as a touch ability's does. Any rule on the ability turns it on for the whole ability, and the autocast menu offers a plain "Autocast". Only the workers that pick one target read the reach (Downed hostile, Target hostile, Target friendly, Defensive, Recovery, Rescue, Calm, Interrupt, Firefighting, Bloodfeed); an area, Skip or Deploy rule would see a range of 0. |
+
+```xml
+<!-- Alpha Genes' Devour brains (Patches/AbilityAI_AlphaGenes.xml) -->
+<li Class="AbilityAI.AbilityAIExtension">
+  <workerClass>AbilityAI.AbilityAIWorker_DownedHostile</workerClass>
+  <priority>1</priority>
+  <targetKinds>Humanlike</targetKinds>
+  <walkUp>true</walkUp>
+  <npcGate>InstantKill</npcGate>
+</li>
+```
+
 #### Heat vents
 
 `heatVent` on any rule makes it a vent: the AI tries it only when nothing else was cast and another of the caster's psycasts had a target but neural heat alone held it back. A vent that dumps heat as damage is an ordinary AoE rule with `heatVent`.

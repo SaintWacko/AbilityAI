@@ -696,7 +696,7 @@ A sanguophage's bite. One rule per `feedOn`, tried by priority. Never a bite tha
 
 #### Downed hostile
 
-A downed pawn hostile to the caster, nearest first, for an ability that takes something from it (Alpha Genes' Devour brains and Gene syphon, which kill it). Never a prisoner of the colony, nor one with a standing enemy of the caster's within 15 tiles, so the caster doesn't walk into a fight for it. Every pawn kind unless `targetKinds` narrows it (the shipped rules name `Humanlike`); `targetPart` is honoured. Exclusive by default, so two pawns don't walk to the same body. Any time. An ability that kills should carry `npcGate` `InstantKill`.
+A downed pawn hostile to the caster, for an ability that takes something from it (Alpha Genes' Devour brains and Gene syphon, which kill it). Never a prisoner of the colony, nor one with a standing enemy of the caster's within 15 tiles, so the caster doesn't walk into a fight for it. Every pawn kind unless `targetKinds` narrows it (the shipped rules name `Humanlike`); `targetPart` is honoured. Nearest first, unless the ability's effect registered a target preference in C# (Gene syphon ranks bodies by the odds of a useful gene); see the C# guide's "When a cast would do nothing". Exclusive by default, so two pawns don't walk to the same body. Any time. An ability that kills should carry `npcGate` `InstantKill`.
 
 | Field | Default | What it does |
 |---|---|---|

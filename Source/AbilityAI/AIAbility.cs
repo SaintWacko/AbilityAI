@@ -576,9 +576,6 @@ namespace AbilityAI
         private bool AreaAroundCaster(LocalTargetInfo target) => AbilityAIDriver.AffectedCounted && !ability.def.targetRequired
             && (target.Thing == ability.pawn || (!target.HasThing && target.Cell == ability.pawn.Position));
 
-        // The verb's check runs every comp's Valid on the target again, which an area cast at the caster fails (see
-        // ValidIgnoringRange); the caster is always in range of itself
-        // A walk-up ability's verb would refuse every target past its next cell; as a touch verb, reachable will do
         public override float TargetPreference(LocalTargetInfo target)
         {
             var comps = ability.comps;
@@ -589,6 +586,9 @@ namespace AbilityAI
             return pref;
         }
 
+        // The verb's check runs every comp's Valid on the target again, which an area cast at the caster fails (see
+        // ValidIgnoringRange); the caster is always in range of itself
+        // A walk-up ability's verb would refuse every target past its next cell; as a touch verb, reachable will do
         public override bool ValidInRange(LocalTargetInfo target)
         {
             if (AreaAroundCaster(target)) return true;
@@ -611,8 +611,9 @@ namespace AbilityAI
         public override Job MakeCastJob(LocalTargetInfo target, LocalTargetInfo dest)
         {
             Job job = ability.GetJob(target, dest);
-            // Only over the default job: an ability with a job of its own keeps its driver
-            if (job != null && job.def == JobDefOf.CastAbilityOnThing && AbilityAIAutocast.WalksUp(ability.def))
+            // Only over a job that casts standing still (the default, the uninterruptible and Biotech's weaponless
+            // ones): an ability with a driver of its own keeps it
+            if (job != null && job.def.driverClass == typeof(JobDriver_CastAbility) && AbilityAIAutocast.WalksUp(ability.def))
             {
                 if (castMelee == null) castMelee = DefDatabase<JobDef>.GetNamed("CastAbilityOnThingMelee");
                 job.def = castMelee;

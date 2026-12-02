@@ -146,9 +146,13 @@ A mod that requires Ability AI can implement `IAbilityAIInfo` (`AIRadius`, `AIHe
 
 ```csharp
 AbilityAIInfo.RegisterCompRules(Type compType, Func<AbilityComp, bool> canCast, Func<AbilityComp, LocalTargetInfo, bool> allowsTarget);
+AbilityAIInfo.RegisterCompRules(Type compType, Func<AbilityComp, bool> canCast, Func<AbilityComp, LocalTargetInfo, bool> allowsTarget,
+    Func<AbilityComp, LocalTargetInfo, float> preference);
 ```
 
 For an effect comp that checks its conditions only in `Apply` (posts a message, does nothing, and the cooldown is spent anyway) while its `GizmoDisabled` and `AICanTargetNow` say nothing. `canCast` is asked beside the ability's other readiness checks, `allowsTarget` for each target a worker picks; either may be null. Both apply to every caster, the player's pawns included, and only to comps of exactly `compType` (no subclasses). It takes a `Type` so a compat class can register another mod's comp by name, with no reference to its assembly; Ability AI's own Alpha Genes support (`AlphaGenesCompat.cs`) does that. Keep them cheap: they run on every evaluation. One that throws refuses that once, is logged, and that comp type's rules are dropped for the session. Adding a `GizmoDisabled` or `AICanTargetNow` override to the comp itself is the better fix when the comp is yours.
+
+`preference` is for an effect whose outcome is a gamble on the target: how likely a cast at a target `allowsTarget` passed is to be worth it, 0 to 1 (clamped; 0 drops the target). Workers that rank by it try the best first, ahead of distance; today that is Downed hostile, and the other workers ignore it. Alpha Genes' Gene syphon uses it: the comp takes a random gene from the target, so targets rank by the share of their genes that would be new and useful to the caster. Same cost and throwing rules as the other two.
 
 ## Your own fallback AI
 

@@ -194,7 +194,7 @@ const W = {
     summary: "A sanguophage's bite, out of combat. One rule per feedOn group, tried by priority. Never a bite that would kill. The shipped rules turn it off for other factions with an npc block.",
     required: ["feedOn"], suggest: ["priority"] },
   DownedHostile: { cls: "DownedHostile", label: "Downed hostile", combat: "Any",
-    summary: "A downed pawn hostile to the caster, nearest first (Alpha Genes' Devour brains and Gene syphon). Never a prisoner of the colony or one with a standing enemy within 15 tiles. Exclusive by default. For an ability that kills, add npcGate InstantKill.",
+    summary: "A downed pawn hostile to the caster, nearest first unless the effect ranks targets in C# (Alpha Genes' Devour brains and Gene syphon; Gene syphon ranks by the odds of a useful gene). Never a prisoner of the colony or one with a standing enemy within 15 tiles. Exclusive by default. For an ability that kills, add npcGate InstantKill.",
     suggest: ["priority", "targetKinds", "walkUp", "npcGate"] },
   Barrier: { cls: "Barrier", label: "Barrier",
     summary: "Self-cast a projectile barrier when enough shooters outside it aim at the caster's side inside it (Guardian Skipbarrier). The AI drops it again once the fire stops. The player's pawns only while drafted.",

@@ -707,7 +707,7 @@ namespace AbilityAI
                 if (TargetingUtil.AnyWithin(ctx.Enemies, p.Position, DangerRange * DangerRange)) continue;
                 float pref = ability.TargetPreference(p);
                 if (pref <= 0f) continue;
-                // Preference first: a hundredth of it weighs 1000 squared tiles, more than the default 20-tile reach
+                // Preference first: a hundredth of it weighs 1000 squared tiles, so it outranks distance within 31 tiles
                 cands.Add(new TargetingUtil.Cand { pawn = p, score = pref * 1e5f - d });
             }
             return TargetingUtil.FirstValid(cands, ability, out target);

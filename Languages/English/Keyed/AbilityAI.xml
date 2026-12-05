@@ -10,14 +10,14 @@
   <AAI_PageOff>{0} is off (its box in the list on the left). Its settings are kept for when you turn it back on.</AAI_PageOff>
   <AAI_ModOffTip>Ability AI is off. Turn it on with the box beside General first.</AAI_ModOffTip>
   <!-- {0}: the name of the page above this one in the list, whose box is off -->
-  <AAI_ParentOffPage>{0} is off, so nothing on this page has any effect. Its settings are kept for when you turn {0} back on.</AAI_ParentOffPage>
+  <AAI_ParentOffPage>{0} is off, so nobody does this work until it is back on. Markers and spots already placed stay where they are, and the settings here are kept.</AAI_ParentOffPage>
   <AAI_ParentOffTip>{0} is off. Turn it on first.</AAI_ParentOffTip>
   <AAI_NothingToSet>Nothing else to set here: the box on its row turns it on or off.</AAI_NothingToSet>
   <AAI_Page_General>General</AAI_Page_General>
   <AAI_Page_OtherFactions>Other factions</AAI_Page_OtherFactions>
   <AAI_Page_OtherFactions_Desc>Raiders, visitors, traders, allied soldiers, and other factions' animals and mechs. Off: none of them use abilities through this mod, and vanilla's own casting takes over.</AAI_Page_OtherFactions_Desc>
   <AAI_Page_Restricted>Restricted abilities</AAI_Page_Restricted>
-  <AAI_Page_Restricted_Desc>Abilities other factions leave alone until you allow them, because what they do can't be undone, and rules that are off until you turn them on. Your own pawns use any ability you set to autocast.</AAI_Page_Restricted_Desc>
+  <AAI_Page_Restricted_Desc>Abilities other factions leave alone until you allow them, because what they do can't be undone, and rules that are off until you turn them on. Your own pawns use any ability you set to autocast; only the mechanitor rule applies to them as well.</AAI_Page_Restricted_Desc>
   <AAI_Section_SingleUse>Single-use gear</AAI_Section_SingleUse>
   <AAI_Page_Undrafted>Undrafted casting</AAI_Page_Undrafted>
   <AAI_Page_Undrafted_Desc>Lets undrafted pawns autocast too. Any time: abilities that aren't only for fighting (recovering a low need, helping a downed ally, calming an ally in a mental break, putting out fires). While fleeing: movement abilities as well. While fighting back (a colonist with its hostility response set to attack, or an animal defending itself or released on an enemy, that is attacking or was hit in the last 10 seconds): every ability. The pawn stops its current job to cast, but never while lying down, carrying something, doing a job you ordered, or doing a job that can't be interrupted (surgery, bills). An attack it was making is picked up again after the cast. A pawn whose hostility response is attack or flee checks for an ability before attacking or running, so it can, for example, calm a berserk friend instead of fighting it. Off: your pawns autocast only while drafted, and nobody recasts, works cast zones or casts at markers.</AAI_Page_Undrafted_Desc>
@@ -61,7 +61,7 @@
   <AAI_NonHostiles>Friendly and neutral pawns</AAI_NonHostiles>
   <AAI_NonHostiles_Tip>Visitors, traders, caravan guards and allied soldiers.</AAI_NonHostiles_Tip>
   <AAI_Animals>Animals</AAI_Animals>
-  <AAI_Animals_Tip>Wild animals and other factions' animals. Yours use the abilities you set to autocast; one that can't be drafted only does so with "Also while undrafted" on.</AAI_Animals_Tip>
+  <AAI_Animals_Tip>Wild animals and other factions' animals. Yours use the abilities you set to autocast; one that can't be drafted only does so while Undrafted casting is on.</AAI_Animals_Tip>
   <AAI_Mechs>Mechanoids</AAI_Mechs>
   <AAI_Mechs_Tip>Other factions' mechanoids. Yours use the abilities you set to autocast.</AAI_Mechs_Tip>
   <AAI_Who_Desc>Your own colonists, slaves, ghouls and mechs only use abilities you set to autocast. Prisoners never use any.</AAI_Who_Desc>
@@ -187,9 +187,9 @@
   <AAI_MaxSummonedNear>At most {0} of each summoned creature per side near the caster</AAI_MaxSummonedNear>
   <AAI_MaxSummonedNear_Tip>A pawn set to autocast a summon (Alpha Animals' Black Hive insects and eyelings) holds it while this many creatures of that kind on its side already stand within 20 tiles of it, downed ones not counted, or are being summoned there by its mates. Summoned creatures last a day, so they carry over from one fight to the next. Each lands at least 4 tiles from the others. Eyeling horde makes 8 eyelings at once and counts against the same limit as Summon eyeling. Applies to every pawn, yours and other factions'.</AAI_MaxSummonedNear_Tip>
   <AAI_PriorityPerValue>Priority per extra target: {0}</AAI_PriorityPerValue>
-  <AAI_PriorityPerValue_Tip>How much priority each target past an ability's minimum adds. A rule can set its own (priorityPerValue).</AAI_PriorityPerValue_Tip>
+  <AAI_PriorityPerValue_Tip>How much priority each target past an ability's minimum adds, and how fast an urgent need (an ally bleeding out, heavy fire) raises a healing, rescue or defensive ability. A rule can set its own (priorityPerValue).</AAI_PriorityPerValue_Tip>
   <AAI_MaxPriorityBonus>Most priority gained: {0}</AAI_MaxPriorityBonus>
-  <AAI_MaxPriorityBonus_Tip>The most priority extra targets can add to one ability. A rule can set its own (maxPriorityBonus); 0 turns the bonus off.</AAI_MaxPriorityBonus_Tip>
+  <AAI_MaxPriorityBonus_Tip>The most priority extra targets or an urgent need can add to one ability. A rule can set its own (maxPriorityBonus); 0 turns the bonus off.</AAI_MaxPriorityBonus_Tip>
   <AAI_Section_Mechanitor>Mechanitors</AAI_Section_Mechanitor>
   <AAI_RemoteShieldEnemies>Remote shield on enemy mechs</AAI_RemoteShieldEnemies>
   <AAI_RemoteShieldEnemies_Tip>A mechanitor may put its remote shield on an enemy mech that is shooting. The shield also stops that mech shooting out for up to 30 seconds, but the mechanitor has to stand within the shield's range of it (about 8 tiles) for the whole time. Off: the shield only goes on your side's mechs when they are badly hurt or under heavy fire. Applies to every mechanitor, yours and other factions'.</AAI_RemoteShieldEnemies_Tip>
@@ -237,7 +237,7 @@
   <AAI_ZoneTimeskipMaxAge_Tip>Each craft timeskip ages its caster by a full year. A colonist whose next cast would take their biological age past this doesn't cast it.</AAI_ZoneTimeskipMaxAge_Tip>
   <AAI_ZoneEnthrallOnlyWithEnemies>Enthrall only while enemies are on the map</AAI_ZoneEnthrallOnlyWithEnemies>
   <AAI_ZoneEnthrallOnlyWithEnemies_Tip>An enthralled skeleton fights for a day, then falls apart. On: corpses in Enthrall's zone are raised only while there are enemies to fight. Off: they are raised whenever a caster is free.</AAI_ZoneEnthrallOnlyWithEnemies_Tip>
-  <AAI_Zone_Desc>Zone casting is Basic work: colonists do it between other jobs in Work tab order, never while drafted, and each goes for the nearest target nobody else is heading to. Paint a psycast's zone from its autocast menu (right-click its button). Every caster on the map shares it. Needs undrafted autocast on.</AAI_Zone_Desc>
+  <AAI_Zone_Desc>Zone casting is Basic work: colonists do it between other jobs in Work tab order, never while drafted, and each goes for the nearest target nobody else is heading to. Paint a psycast's zone from its autocast menu (right-click its button). Every caster on the map shares it.</AAI_Zone_Desc>
   <AAI_ZoneExpand>Expand {0} zone</AAI_ZoneExpand>
   <AAI_ZoneExpand_Desc>Drag to add cells to the {0} zone. Colonists with the psycast on autocast cast it on what lies there, as Basic work. Every caster on the map shares this zone; it doesn't affect any other zone or area.</AAI_ZoneExpand_Desc>
   <AAI_ZoneShrink>Shrink {0} zone</AAI_ZoneShrink>

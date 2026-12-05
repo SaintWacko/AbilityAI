@@ -754,7 +754,10 @@ namespace AbilityAI
             if (hit) MarkHit(list, null, top);
         }
 
-        private static void Note(Listing_Standard list, string text) => Tiny(list, text, 0f, false);
+        private static void Note(Listing_Standard list, string text)
+        {
+            if (!Search.Indexing) Tiny(list, text, 0f, false);
+        }
 
         private static void Tiny(Listing_Standard list, string text, float indent, bool dim)
         {

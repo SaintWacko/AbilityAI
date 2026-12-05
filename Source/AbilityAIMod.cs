@@ -197,7 +197,8 @@ namespace AbilityAI
             Text.Anchor = TextAnchor.UpperLeft;
             // On the whole row, so hovering a blocked box says why it can't be ticked
             if (!tip.NullOrEmpty()) TooltipHandler.TipRegion(row, tip);
-            return Widgets.ButtonInvisible(labelRect);
+            // Through to the row's end, so the search's count badge opens the page too
+            return Widgets.ButtonInvisible(new Rect(labelRect.x, row.y, row.xMax - labelRect.x, row.height));
         }
     }
 

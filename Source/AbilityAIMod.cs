@@ -28,9 +28,12 @@ namespace AbilityAI
     {
         private const float SideWidth = 210f;
         private const float RowHeight = 30f;
+        private const float DepthIndent = 14f;
 
         private Vector2 scroll;
         private float viewHeight = 600f;
+        private Vector2 sideScroll;
+        private float sideHeight;
         private AbilityAISettings.Page page;
 
         public AbilityAIMod(ModContentPack content) : base(content)
@@ -50,6 +53,7 @@ namespace AbilityAI
         {
             page = p;
             scroll = Vector2.zero;
+            AbilityAISettings.Search.scrollPending = AbilityAISettings.Search.Active;
         }
 
         public override void DoSettingsWindowContents(Rect inRect)
@@ -61,7 +65,12 @@ namespace AbilityAI
             var frame = new Rect(inRect.x, inRect.y, inRect.width, inRect.height - 40f);
             Widgets.DrawMenuSection(frame);
             var side = new Rect(frame.x, frame.y, SideWidth, frame.height);
-            DoSideList(side);
+            var search = AbilityAISettings.Search;
+            // Dev mode shows the Debug page, which the index has to include or leave out
+            search.RefreshIf(Prefs.DevMode ? 1 : 2);
+            var box = new Rect(side.x + 8f, side.y + 8f, side.width - 16f, QuickSearchWidget.WidgetHeight);
+            search.OnGUI(box);
+            DoSideList(new Rect(side.x, box.yMax + 2f, side.width, side.yMax - box.yMax - 2f));
             GUI.color = Widgets.SeparatorLineColor;
             Widgets.DrawLineVertical(side.xMax, frame.y + 1f, frame.height - 2f);
             GUI.color = Color.white;
@@ -75,13 +84,17 @@ namespace AbilityAI
                 && Mouse.IsOver(new Rect(outer.x, outer.y, outer.width - 16f, outer.height)))
                 Event.current.Use();
             Widgets.BeginScrollView(outer, ref scroll, view);
-            // maxOneColumn: without it an overrun wraps into a second column and CurHeight stops growing
+            // maxOneColumn: without it an overrun wraps into a second column and CurHeight stops growing. The gutter
+            // on the left is where the search draws its bar beside a matching setting
             var list = new Listing_Standard { maxOneColumn = true };
-            list.Begin(view);
+            search.BeginPage(AbilityAISettings.PageKey(page));
+            list.Begin(new Rect(SettingsSearch.Gutter, 0f, view.width - SettingsSearch.Gutter, view.height));
             AbilityAISettings.DoPage(list, page);
             viewHeight = list.CurHeight + 20f;
             list.End();
+            search.DrawHits(SettingsSearch.Gutter);
             Widgets.EndScrollView();
+            search.ApplyScroll(ref scroll);
 
             // A locked page has nothing the button could change
             if (!AbilityAISettings.PageLocked(page))
@@ -95,51 +108,91 @@ namespace AbilityAI
                     AbilityAISettings.Reset, destructive: true));
         }
 
-        private void DoSideList(Rect side)
+        private void DoSideList(Rect outer)
         {
-            float y = side.y + 6f;
+            // The bar only takes width when the rows outgrow the window
+            bool bar = sideHeight > outer.height;
+            var side = new Rect(0f, 0f, outer.width - (bar ? 16f : 0f), Mathf.Max(sideHeight, outer.height));
+            Widgets.BeginScrollView(outer, ref sideScroll, side, bar);
+            float y = 2f;
             bool modOn = AbilityAISettings.Enabled;
             foreach (AbilityAISettings.Page p in Enum.GetValues(typeof(AbilityAISettings.Page)))
             {
                 if (!AbilityAISettings.Shown(p)) continue;
-                if (p == AbilityAISettings.FirstFeature)
-                {
-                    y += 6f;
-                    Text.Font = GameFont.Tiny;
-                    GUI.color = Color.gray;
-                    Widgets.Label(new Rect(side.x + 10f, y, side.width - 20f, 20f), "AAI_Features".Translate());
-                    GUI.color = Color.white;
-                    Text.Font = GameFont.Small;
-                    y += 20f;
-                }
+                if (p == AbilityAISettings.FirstCasters) Heading(side, ref y, "AAI_Casters");
+                else if (p == AbilityAISettings.FirstFeature) Heading(side, ref y, "AAI_Features");
                 else if (p == AbilityAISettings.FirstOther) y += 12f;
 
                 bool hasBox = AbilityAISettings.HasSwitch(p);
                 bool on = AbilityAISettings.SwitchOn(p);
-                // With the mod switched off every other box shows off and can't be clicked; each one's own state is kept
-                bool blocked = hasBox && p != AbilityAISettings.Page.General && !modOn;
+                // With the mod, or the page above, switched off the box shows off and can't be clicked; its own state
+                // is kept
+                string why = null;
+                if (hasBox && p != AbilityAISettings.Page.General)
+                {
+                    if (!modOn) why = "AAI_ModOffTip".Translate();
+                    else if (AbilityAISettings.ParentOff(p) is AbilityAISettings.Page off)
+                        why = "AAI_ParentOffTip".Translate(AbilityAISettings.PageLabel(off));
+                }
+                bool blocked = why != null;
                 bool box = on && !blocked;
                 string tip = AbilityAISettings.PageTip(p);
-                if (blocked) tip = "AAI_ModOffTip".Translate().Colorize(ColorLibrary.RedReadable) + "\n\n" + tip;
-                if (Row(side, ref y, AbilityAISettings.PageLabel(p), page == p, hasBox, ref box, blocked, hasBox && !box, tip))
+                if (blocked) tip = why.Colorize(ColorLibrary.RedReadable) + "\n\n" + tip;
+                if (Row(side, ref y, AbilityAISettings.Depth(p), AbilityAISettings.PageLabel(p), AbilityAISettings.PageKey(p), page == p,
+                        hasBox, ref box, blocked, hasBox && !box, tip))
                     Open(p);
                 if (hasBox && !blocked && box != on) AbilityAISettings.SetSwitch(p, box);
             }
+            sideHeight = y + 6f;
+            Widgets.EndScrollView();
+        }
+
+        private static void Heading(Rect side, ref float y, string key)
+        {
+            y += 6f;
+            Text.Font = GameFont.Tiny;
+            GUI.color = Color.gray;
+            Widgets.Label(new Rect(side.x + 10f, y, side.width - 20f, 20f), key.Translate());
+            GUI.color = Color.white;
+            Text.Font = GameFont.Small;
+            y += 20f;
         }
 
         // Returns true when the label was clicked; the box toggles on its own and doesn't open the page
-        private static bool Row(Rect side, ref float y, string label, bool selected, bool hasBox, ref bool box,
+        private static bool Row(Rect side, ref float y, int depth, string label, string pageKey, bool selected, bool hasBox, ref bool box,
             bool boxDisabled, bool dim, string tip)
         {
+            var search = AbilityAISettings.Search;
+            int hits = search.HitsOn(pageKey);
+            bool found = search.PageHit(pageKey);
             var row = new Rect(side.x + 4f, y, side.width - 8f, RowHeight);
             y += RowHeight;
             if (selected) Widgets.DrawHighlightSelected(row);
             else Widgets.DrawHighlightIfMouseover(row);
-            if (hasBox) Widgets.Checkbox(row.x + 4f, row.y + 3f, ref box, 24f, boxDisabled);
-            var labelRect = new Rect(row.x + 36f, row.y, row.width - 36f, row.height);
+            // A page that only works while the one above it is on sits under it
+            float x = row.x + 4f + depth * DepthIndent;
+            if (hasBox) Widgets.Checkbox(x, row.y + 3f, ref box, 24f, boxDisabled);
+            var labelRect = new Rect(x + 32f, row.y, row.xMax - x - 32f, row.height);
+            if (hits > 0)
+            {
+                Text.Font = GameFont.Tiny;
+                string n = hits.ToString();
+                float w = Text.CalcSize(n).x + 10f;
+                var badge = new Rect(row.xMax - w - 4f, row.center.y - 8f, w, 16f);
+                GUI.color = new Color(SettingsSearch.Gold.r, SettingsSearch.Gold.g, SettingsSearch.Gold.b, 0.5f);
+                Widgets.DrawBox(badge);
+                GUI.color = SettingsSearch.Gold;
+                Text.Anchor = TextAnchor.MiddleCenter;
+                Widgets.Label(badge, n);
+                Text.Font = GameFont.Small;
+                labelRect.xMax = badge.x - 4f;
+            }
             Text.Anchor = TextAnchor.MiddleLeft;
-            GUI.color = dim ? Color.gray : Color.white;
-            Widgets.Label(labelRect, label);
+            // Rows the search doesn't reach stay clickable, just faint
+            GUI.color = found ? SettingsSearch.Gold
+                : search.Active ? new Color(0.5f, 0.5f, 0.5f, 0.55f)
+                : dim ? Color.gray : Color.white;
+            Widgets.Label(labelRect, label.Truncate(labelRect.width));
             GUI.color = Color.white;
             Text.Anchor = TextAnchor.UpperLeft;
             // On the whole row, so hovering a blocked box says why it can't be ticked

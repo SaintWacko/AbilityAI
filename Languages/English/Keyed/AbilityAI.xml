@@ -2,16 +2,27 @@
 <!-- Ability AI's settings, autocast menu and badge. AAI_ prefix: these keys are global across every loaded mod. -->
 <LanguageData>
   <!-- The settings window: a side list of pages, a page's box turning its feature off -->
+  <AAI_Casters>Casters</AAI_Casters>
   <AAI_Features>Features</AAI_Features>
   <AAI_ResetPage>Reset this page</AAI_ResetPage>
   <AAI_ModOffPage>Ability AI is off (the box beside General), so nothing on this page has any effect. Its settings are kept for when you turn the mod back on.</AAI_ModOffPage>
   <!-- {0}: the page's name -->
   <AAI_PageOff>{0} is off (its box in the list on the left). Its settings are kept for when you turn it back on.</AAI_PageOff>
   <AAI_ModOffTip>Ability AI is off. Turn it on with the box beside General first.</AAI_ModOffTip>
+  <!-- {0}: the name of the page above this one in the list, whose box is off -->
+  <AAI_ParentOffPage>{0} is off, so nothing on this page has any effect. Its settings are kept for when you turn {0} back on.</AAI_ParentOffPage>
+  <AAI_ParentOffTip>{0} is off. Turn it on first.</AAI_ParentOffTip>
   <AAI_NothingToSet>Nothing else to set here: the box on its row turns it on or off.</AAI_NothingToSet>
   <AAI_Page_General>General</AAI_Page_General>
   <AAI_Page_OtherFactions>Other factions</AAI_Page_OtherFactions>
   <AAI_Page_OtherFactions_Desc>Raiders, visitors, traders, allied soldiers, and other factions' animals and mechs. Off: none of them use abilities through this mod, and vanilla's own casting takes over.</AAI_Page_OtherFactions_Desc>
+  <AAI_Page_Restricted>Restricted abilities</AAI_Page_Restricted>
+  <AAI_Page_Restricted_Desc>Abilities other factions leave alone until you allow them, because what they do can't be undone, and rules that are off until you turn them on. Your own pawns use any ability you set to autocast.</AAI_Page_Restricted_Desc>
+  <AAI_Section_SingleUse>Single-use gear</AAI_Section_SingleUse>
+  <AAI_Page_Undrafted>Undrafted casting</AAI_Page_Undrafted>
+  <AAI_Page_Undrafted_Desc>Lets undrafted pawns autocast too. Any time: abilities that aren't only for fighting (recovering a low need, helping a downed ally, calming an ally in a mental break, putting out fires). While fleeing: movement abilities as well. While fighting back (a colonist with its hostility response set to attack, or an animal defending itself or released on an enemy, that is attacking or was hit in the last 10 seconds): every ability. The pawn stops its current job to cast, but never while lying down, carrying something, doing a job you ordered, or doing a job that can't be interrupted (surgery, bills). An attack it was making is picked up again after the cast. A pawn whose hostility response is attack or flee checks for an ability before attacking or running, so it can, for example, calm a berserk friend instead of fighting it. Off: your pawns autocast only while drafted, and nobody recasts, works cast zones or casts at markers.</AAI_Page_Undrafted_Desc>
+  <AAI_Page_DynamicPriority>Dynamic priority</AAI_Page_DynamicPriority>
+  <AAI_Page_DynamicPriority_Desc>An area, cone, beam, deploy, group or firefighting ability gains priority for every target past the least it needs (for firefighting, every burning ally or fire past it), so an explosion on six raiders can win over a single-target attack ranked above it. Stronger enemies count for more than one target (up to 3, by combat power). Healing, rescue and defensive abilities gain priority the more urgent the need, such as an ally bleeding out or a pawn under heavy fire. Other abilities keep their own priority. Applies to every pawn, yours and other factions'. Off: each pawn casts the highest-priority ability that finds a target.</AAI_Page_DynamicPriority_Desc>
   <AAI_Page_YourPawns>Your pawns</AAI_Page_YourPawns>
   <AAI_Page_YourPawns_Desc>Right-click an ability button to choose whether your pawn uses it by itself. Only for abilities the AI knows how to use. Drafted, the pawn casts while it stands in position or shoots, never in the middle of a move you ordered (a melee attack order excepted). With "Full Autocast" a drafted ranged pawn also walks a few tiles to get a target in range, casts, and walks back to where it stood or finds new cover; any order you give in the meantime cancels the walk back. Off: no autocast menu, and vanilla's own casting takes over.</AAI_Page_YourPawns_Desc>
   <AAI_Page_MentalBreaks>Mental breaks</AAI_Page_MentalBreaks>
@@ -44,7 +55,6 @@
   <AAI_Enabled_Tip>Raiders, visitors, animals and mechs decide for themselves when to use abilities that are set up for this mod, and your own pawns use the abilities you set to autocast. Off: nobody does, and abilities fall back to whatever casting vanilla or their own mod gives them.</AAI_Enabled_Tip>
   <AAI_Who>Who uses abilities</AAI_Who>
   <AAI_What>What they use</AAI_What>
-  <AAI_Section_Undrafted>Undrafted</AAI_Section_Undrafted>
   <AAI_Section_Breaks>Pawns in a break</AAI_Section_Breaks>
   <AAI_Hostiles>Hostile pawns</AAI_Hostiles>
   <AAI_Hostiles_Tip>Raiders and anyone else hostile to your colony.</AAI_Hostiles_Tip>
@@ -62,8 +72,6 @@
   <AAI_NpcWalkInCombat>Count walking at an enemy as fighting</AAI_NpcWalkInCombat>
   <AAI_NpcWalkInCombat_Tip>A raider, mech or other non-player pawn walking straight at one of its enemies, as an assault raid does on its way in, counts as in a fight. Its combat rules then work on the way in, so a psycaster puts its buffs on before the shooting starts, as your drafted pawns do. With this off, it only counts once it has picked a target in sight, been hit or attacked, and buffs after the fight has begun.</AAI_NpcWalkInCombat_Tip>
   <AAI_Approach_Tip>A ranged raider, visitor, animal or mech in a fight walks a few tiles closer when a target for one of its abilities is just out of range or out of sight, uses it, and then fights as usual. Only for abilities set up for it, such as flashbang and battle cry. Never while badly hurt, fleeing or held in melee. This setting doesn't cover your own pawns: they walk only for abilities you set to "Full Autocast", whether this is on or off.</AAI_Approach_Tip>
-  <AAI_UndraftedAutocast>Also while undrafted</AAI_UndraftedAutocast>
-  <AAI_UndraftedAutocast_Tip>Lets undrafted pawns autocast too. Any time: abilities that aren't only for fighting (recovering a low need, helping a downed ally, calming an ally in a mental break, putting out fires). While fleeing: movement abilities as well. While fighting back (a colonist with its hostility response set to attack, or an animal defending itself or released on an enemy, that is attacking or was hit in the last 10 seconds): every ability. The pawn stops its current job to cast, but never while lying down, carrying something, doing a job you ordered, or doing a job that can't be interrupted (surgery, bills). An attack it was making is picked up again after the cast. A pawn whose hostility response is attack or flee checks for an ability before attacking or running, so it can, for example, calm a berserk friend instead of fighting it.</AAI_UndraftedAutocast_Tip>
   <AAI_UndraftedInterval>Check undrafted pawns every {0} ticks ({1} s)</AAI_UndraftedInterval>
   <AAI_UndraftedInterval_Tip>How often an undrafted pawn that isn't fighting back or fleeing looks for something to autocast. Higher is cheaper on large colonies; lower reacts sooner to a downed ally or a low need. Drafted pawns and pawns fighting back or fleeing are always checked every 30 ticks (0.5 s), and drafting a pawn or a fight starting cuts the wait short. Default 250 (about 4 s).</AAI_UndraftedInterval_Tip>
   <AAI_NpcIdleInterval>Check other factions' pawns outside a fight every {0} ticks ({1} s)</AAI_NpcIdleInterval>
@@ -178,14 +186,10 @@
   <AAI_BuffEnemyRange_Tip>Buffs a pawn puts on itself (Focus, Blade focus, Fire shield on itself) and buffs on allies around it (Battle meditation, Combat command) wait until an enemy is this close to the caster, so they don't run out on the walk in. Your drafted pawns count as fighting whenever an enemy is on the map, and raiders do from the moment they set off toward you. A pawn already shooting, being shot or attacking casts them at any distance. Heals and help for an ally in pain or on fire don't wait. Applies to every pawn, yours and other factions'. Set to 0 for no limit.</AAI_BuffEnemyRange_Tip>
   <AAI_MaxSummonedNear>At most {0} of each summoned creature per side near the caster</AAI_MaxSummonedNear>
   <AAI_MaxSummonedNear_Tip>A pawn set to autocast a summon (Alpha Animals' Black Hive insects and eyelings) holds it while this many creatures of that kind on its side already stand within 20 tiles of it, downed ones not counted, or are being summoned there by its mates. Summoned creatures last a day, so they carry over from one fight to the next. Each lands at least 4 tiles from the others. Eyeling horde makes 8 eyelings at once and counts against the same limit as Summon eyeling. Applies to every pawn, yours and other factions'.</AAI_MaxSummonedNear_Tip>
-  <AAI_Section_DynamicPriority>Dynamic priority</AAI_Section_DynamicPriority>
-  <AAI_DynamicPriority>Big targets raise an ability's priority</AAI_DynamicPriority>
-  <AAI_DynamicPriority_Tip>An area, cone, beam, deploy, group or firefighting ability gains priority for every target past the least it needs (for firefighting, every burning ally or fire past it), so an explosion on six raiders can win over a single-target attack ranked above it. Stronger enemies count for more than one target (up to 3, by combat power). Abilities without a target count keep their own priority. Applies to every pawn, yours and other factions'.</AAI_DynamicPriority_Tip>
   <AAI_PriorityPerValue>Priority per extra target: {0}</AAI_PriorityPerValue>
   <AAI_PriorityPerValue_Tip>How much priority each target past an ability's minimum adds. A rule can set its own (priorityPerValue).</AAI_PriorityPerValue_Tip>
   <AAI_MaxPriorityBonus>Most priority gained: {0}</AAI_MaxPriorityBonus>
   <AAI_MaxPriorityBonus_Tip>The most priority extra targets can add to one ability. A rule can set its own (maxPriorityBonus); 0 turns the bonus off.</AAI_MaxPriorityBonus_Tip>
-  <AAI_DynamicPriority_Desc>Off: each pawn casts the highest-priority ability that finds a target, as before. On: pawns with several area abilities search a little more in big fights.</AAI_DynamicPriority_Desc>
   <AAI_Section_Mechanitor>Mechanitors</AAI_Section_Mechanitor>
   <AAI_RemoteShieldEnemies>Remote shield on enemy mechs</AAI_RemoteShieldEnemies>
   <AAI_RemoteShieldEnemies_Tip>A mechanitor may put its remote shield on an enemy mech that is shooting. The shield also stops that mech shooting out for up to 30 seconds, but the mechanitor has to stand within the shield's range of it (about 8 tiles) for the whole time. Off: the shield only goes on your side's mechs when they are badly hurt or under heavy fire. Applies to every mechanitor, yours and other factions'.</AAI_RemoteShieldEnemies_Tip>

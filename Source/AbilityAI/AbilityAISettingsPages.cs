@@ -4,7 +4,10 @@ using UnityEngine;
 using Verse;
 
 // The settings window's pages (AbilityAIMod draws the side list that picks one). A page is shown only while something
-// loaded uses it, and a page whose feature is switched off is drawn locked: greyed, refusing input, its values kept.
+// loaded uses it, and a page whose feature is switched off, or whose parent's is, is drawn locked: greyed, refusing
+// input, its values kept. Every setting is drawn through the helpers at the bottom, which also feed the search: it runs
+// the page functions themselves with Search.Indexing set, so a setting a page shows only under some condition is
+// found only under the same condition.
 namespace AbilityAI
 {
     public static partial class AbilityAISettings
@@ -14,11 +17,14 @@ namespace AbilityAI
         {
             General,
             OtherFactions,
+            Restricted,
             YourPawns,
-            MentalBreaks,
+            Undrafted,
             Recasting,
             ZoneCasting,
             CastMarkers,
+            DynamicPriority,
+            MentalBreaks,
             Skip,
             Barriers,
             GroupLink,
@@ -29,8 +35,10 @@ namespace AbilityAI
             Debug,
         }
 
-        // The side list puts its "Features" heading before the first feature and a gap before Compatibility
-        public const Page FirstFeature = Page.Recasting;
+        // The side list puts a heading before the first caster page and the first feature, and a gap before
+        // Compatibility
+        public const Page FirstCasters = Page.OtherFactions;
+        public const Page FirstFeature = Page.DynamicPriority;
         public const Page FirstOther = Page.Compatibility;
 
         /// <summary>The page has a row in the side list: a feature only while some loaded rule uses it, a compat
@@ -39,6 +47,9 @@ namespace AbilityAI
         {
             switch (page)
             {
+                case Page.Restricted:
+                    return AbilityAINpcGates.Used != AbilityAINpcGate.None || ApparelAIAbility.Any
+                        || (AbilityAISwitches.Used & AbilityAISwitch.RemoteShieldEnemies) != 0;
                 case Page.Recasting: return AbilityAIRecast.Any;
                 case Page.ZoneCasting: return AbilityAIZones.Any;
                 case Page.CastMarkers: return AbilityAISpots.Any;
@@ -56,12 +67,46 @@ namespace AbilityAI
             }
         }
 
+        /// <summary>The page whose switch this one's work also needs, drawn above it and indented. Undrafted casting
+        /// is your pawns' autocast; recasting, zones and markers are all undrafted work (their work givers check
+        /// all three switches).</summary>
+        public static Page? Parent(Page page)
+        {
+            switch (page)
+            {
+                case Page.Undrafted: return Page.YourPawns;
+                case Page.Recasting:
+                case Page.ZoneCasting:
+                case Page.CastMarkers:
+                    return Page.Undrafted;
+                default: return null;
+            }
+        }
+
+        public static int Depth(Page page)
+        {
+            int depth = 0;
+            for (var p = Parent(page); p != null; p = Parent(p.Value)) depth++;
+            return depth;
+        }
+
+        /// <summary>The highest page above this one whose switch is off, or null.</summary>
+        public static Page? ParentOff(Page page)
+        {
+            Page? off = null;
+            for (var p = Parent(page); p != null; p = Parent(p.Value))
+                if (!SwitchOn(p.Value)) off = p;
+            return off;
+        }
+
         /// <summary>The page's row has an on/off box. Only where off switches code off: calming has no off, Skip has
-        /// its three boxes, Summons is a limit, and Compatibility and Debug are settings for other things.</summary>
+        /// its three boxes, Summons is a limit, Restricted abilities is a set of separate permissions, and
+        /// Compatibility and Debug are settings for other things.</summary>
         public static bool HasSwitch(Page page)
         {
             switch (page)
             {
+                case Page.Restricted:
                 case Page.MentalBreaks:
                 case Page.Skip:
                 case Page.Summons:
@@ -79,9 +124,11 @@ namespace AbilityAI
                 case Page.General: return Enabled;
                 case Page.OtherFactions: return NpcCasting;
                 case Page.YourPawns: return PlayerAutocast;
+                case Page.Undrafted: return UndraftedAutocast;
                 case Page.Recasting: return Recasting;
                 case Page.ZoneCasting: return ZoneCasting;
                 case Page.CastMarkers: return CastMarkers;
+                case Page.DynamicPriority: return DynamicPriority;
                 case Page.Barriers: return Barriers;
                 case Page.GroupLink: return GroupLinks;
                 case Page.HeatVents: return HeatVents;
@@ -97,9 +144,11 @@ namespace AbilityAI
                 case Page.General: Enabled = on; break;
                 case Page.OtherFactions: NpcCasting = on; break;
                 case Page.YourPawns: PlayerAutocast = on; break;
+                case Page.Undrafted: UndraftedAutocast = on; break;
                 case Page.Recasting: Recasting = on; break;
                 case Page.ZoneCasting: ZoneCasting = on; break;
                 case Page.CastMarkers: CastMarkers = on; break;
+                case Page.DynamicPriority: DynamicPriority = on; break;
                 case Page.Barriers: Barriers = on; break;
                 case Page.GroupLink: GroupLinks = on; break;
                 case Page.HeatVents: HeatVents = on; break;
@@ -122,9 +171,9 @@ namespace AbilityAI
         }
 
         /// <summary>The mod-wide switch locks every page but General (whose box it is) and Debug; a feature's own
-        /// switch locks its page. Each page's values are kept for when it comes back on.</summary>
+        /// switch, or a parent page's, locks its page. Each page's values are kept for when it comes back on.</summary>
         public static bool PageLocked(Page page) =>
-            page != Page.General && page != Page.Debug && (!Enabled || !SwitchOn(page));
+            page != Page.General && page != Page.Debug && (!Enabled || !SwitchOn(page) || ParentOff(page) != null);
 
         public static void Reset()
         {
@@ -143,28 +192,24 @@ namespace AbilityAI
                 case Page.General:
                     MinGapSeconds = DefaultMinGapSeconds;
                     BuffEnemyRange = DefaultBuffEnemyRange;
-                    DynamicPriority = true;
-                    PriorityPerValue = DefaultPriorityPerValue;
-                    MaxPriorityBonus = DefaultMaxPriorityBonus;
-                    RemoteShieldEnemies = false;
                     break;
                 case Page.OtherFactions:
                     Hostiles = NonHostiles = Animals = Mechs = Approach = Unclaimed = GatherWaitNpcs = true;
-                    NpcInstantKill = NpcMaiming = NpcBaseWrecking = false;
-                    NpcSingleUseItems = NpcWalkInCombat = true;
+                    NpcWalkInCombat = true;
                     NpcIdleIntervalTicks = DefaultNpcIdleIntervalTicks;
                     break;
+                case Page.Restricted:
+                    NpcInstantKill = NpcMaiming = NpcBaseWrecking = false;
+                    NpcSingleUseItems = true;
+                    RemoteShieldEnemies = false;
+                    break;
                 case Page.YourPawns:
-                    UndraftedAutocast = ShowMarker = ChargeGapClose = GatherWaitPlayer = true;
+                    ShowMarker = ChargeGapClose = GatherWaitPlayer = true;
                     ReturnToCover = false;
+                    break;
+                case Page.Undrafted:
                     UndraftedIntervalTicks = DefaultUndraftedIntervalTicks;
                     AbilityAIBlockedJobs.Reset();
-                    break;
-                case Page.MentalBreaks:
-                    CalmBreaks = DefaultCalmBreaks;
-                    CalmRange = DefaultCalmRange;
-                    BrokenAllies = DefaultBrokenAllies;
-                    BreakCasting = false;
                     break;
                 case Page.Recasting:
                     RecastTrackNewCasts = true;
@@ -185,6 +230,16 @@ namespace AbilityAI
                 case Page.CastMarkers:
                     SpotCropMinCells = DefaultSpotCropMinCells;
                     SpotTreeMinCells = DefaultSpotTreeMinCells;
+                    break;
+                case Page.DynamicPriority:
+                    PriorityPerValue = DefaultPriorityPerValue;
+                    MaxPriorityBonus = DefaultMaxPriorityBonus;
+                    break;
+                case Page.MentalBreaks:
+                    CalmBreaks = DefaultCalmBreaks;
+                    CalmRange = DefaultCalmRange;
+                    BrokenAllies = DefaultBrokenAllies;
+                    BreakCasting = false;
                     break;
                 case Page.Skip:
                     SkipRepel = SkipRescue = SkipEscape = true;
@@ -222,22 +277,46 @@ namespace AbilityAI
 
         public static string PageLabel(Page page) => ("AAI_Page_" + page).Translate();
 
-        // General's row describes the mod-wide switch; the other rows describe their page
-        public static string PageTip(Page page) => (page == Page.General ? "AAI_Enabled_Tip" : "AAI_Page_" + page + "_Desc").Translate();
+        // General's description is the mod-wide switch's; the rows' tooltips are the long form
+        private static string PageDesc(Page page) => (page == Page.General ? "AAI_Enabled_Desc" : "AAI_Page_" + page + "_Desc").Translate();
+
+        public static string PageTip(Page page) => page == Page.General ? "AAI_Enabled_Tip".Translate().ToString() : PageDesc(page);
+
+        public static string PageKey(Page page) => page.ToString();
+
+        public static readonly SettingsSearch Search = new SettingsSearch(BuildSearchIndex);
+
+        private static void BuildSearchIndex()
+        {
+            var list = new Listing_Standard();
+            foreach (Page page in Enum.GetValues(typeof(Page)))
+            {
+                if (!Shown(page)) continue;
+                Search.IndexPage(PageKey(page), PageLabel(page) + " " + PageDesc(page));
+                DoPageBody(list, page);
+            }
+        }
 
         private const float IndentWidth = 24f;
+        private const float TipIndent = 18f;
         private static readonly Color LockedVeil = new Color(0.1f, 0.1f, 0.1f, 0.55f);
+        // A setting the search doesn't match is dimmed but still works
+        private const float SearchDimAlpha = 0.45f;
+        private static readonly Color SearchVeil = new Color(0.1f, 0.1f, 0.1f, 0.4f);
 
         public static void DoPage(Listing_Standard list, Page page)
         {
+            bool titleHit = Search.TitleHit(PageKey(page));
+            string title = PageLabel(page), desc = PageDesc(page);
             Text.Font = GameFont.Medium;
-            list.Label(PageLabel(page));
+            list.Label(titleHit ? Search.Mark(title) : title);
             Text.Font = GameFont.Small;
-            Hint(list, page == Page.General ? "AAI_Enabled_Desc" : "AAI_Page_" + page + "_Desc");
+            Note(list, titleHit ? Search.Mark(desc) : desc);
             if (page != Page.General && page != Page.Debug)
             {
                 if (!Enabled) Banner(list, "AAI_ModOffPage".Translate());
-                else if (!SwitchOn(page)) Banner(list, "AAI_PageOff".Translate(PageLabel(page)));
+                else if (!SwitchOn(page)) Banner(list, "AAI_PageOff".Translate(title));
+                else if (ParentOff(page) is Page off) Banner(list, "AAI_ParentOffPage".Translate(PageLabel(off)));
             }
             list.Gap(6f);
             bool locked = PageLocked(page);
@@ -248,24 +327,7 @@ namespace AbilityAI
             if (locked) GUI.enabled = false;
             try
             {
-                switch (page)
-                {
-                    case Page.General: DoGeneral(list); break;
-                    case Page.OtherFactions: DoOtherFactions(list); break;
-                    case Page.YourPawns: DoYourPawns(list); break;
-                    case Page.MentalBreaks: DoMentalBreaks(list); break;
-                    case Page.Recasting: DoRecasting(list); break;
-                    case Page.ZoneCasting: DoZoneCasting(list); break;
-                    case Page.CastMarkers: DoCastMarkers(list); break;
-                    case Page.Skip: DoSkip(list); break;
-                    case Page.Barriers: DoBarriers(list); break;
-                    case Page.GroupLink: DoGroupLink(list); break;
-                    case Page.WornGear: DoWornGear(list); break;
-                    case Page.Summons: DoSummons(list); break;
-                    case Page.Compatibility: DoCompatibility(list); break;
-                    case Page.Debug: DoDebug(list); break;
-                    default: Hint(list, "AAI_NothingToSet"); break;
-                }
+                DoPageBody(list, page);
             }
             finally
             {
@@ -277,35 +339,466 @@ namespace AbilityAI
             if (locked) Widgets.DrawBoxSolid(new Rect(0f, lockedTop, list.ColumnWidth, list.CurHeight - lockedTop), LockedVeil);
         }
 
+        private static void DoPageBody(Listing_Standard list, Page page)
+        {
+            switch (page)
+            {
+                case Page.General: DoGeneral(list); break;
+                case Page.OtherFactions: DoOtherFactions(list); break;
+                case Page.Restricted: DoRestricted(list); break;
+                case Page.YourPawns: DoYourPawns(list); break;
+                case Page.Undrafted: DoUndrafted(list); break;
+                case Page.Recasting: DoRecasting(list); break;
+                case Page.ZoneCasting: DoZoneCasting(list); break;
+                case Page.CastMarkers: DoCastMarkers(list); break;
+                case Page.DynamicPriority: DoDynamicPriority(list); break;
+                case Page.MentalBreaks: DoMentalBreaks(list); break;
+                case Page.Skip: DoSkip(list); break;
+                case Page.Barriers: DoBarriers(list); break;
+                case Page.GroupLink: DoGroupLink(list); break;
+                case Page.WornGear: DoWornGear(list); break;
+                case Page.Summons: DoSummons(list); break;
+                case Page.Compatibility: DoCompatibility(list); break;
+                case Page.Debug: DoDebug(list); break;
+                default: Note(list, "AAI_NothingToSet".Translate()); break;
+            }
+        }
+        private static void DoGeneral(Listing_Standard list)
+        {
+            MinGapSeconds = Mathf.Round(Slider(list, "AAI_MinGap", "AAI_MinGap".Translate(MinGapSeconds.ToString("0.#")),
+                MinGapSeconds, 0f, 30f, "") * 2f) / 2f;
+            Hint(list, "AAI_MinGap_Desc");
+            Gap(list);
+            BuffEnemyRange = Mathf.RoundToInt(Slider(list, "AAI_BuffEnemyRange",
+                BuffEnemyRange > 0 ? "AAI_BuffEnemyRange".Translate(BuffEnemyRange) : "AAI_BuffEnemyRange_Off".Translate(),
+                BuffEnemyRange, 0f, 60f));
+        }
+
+        private static void DoOtherFactions(Listing_Standard list)
+        {
+            Section(list, "AAI_Who");
+            In(list);
+            Check(list, "AAI_Hostiles", ref Hostiles);
+            Check(list, "AAI_NonHostiles", ref NonHostiles);
+            Check(list, "AAI_Animals", ref Animals);
+            Check(list, "AAI_Mechs", ref Mechs);
+            Out(list);
+            Hint(list, "AAI_Who_Desc");
+            Section(list, "AAI_What");
+            Check(list, "AAI_Unclaimed", ref Unclaimed);
+            Hint(list, "AAI_Unclaimed_Desc");
+            Check(list, "AAI_Approach", ref Approach);
+            Check(list, "AAI_NpcWalkInCombat", ref NpcWalkInCombat);
+            NpcIdleIntervalTicks = Mathf.RoundToInt(Slider(list, "AAI_NpcIdleInterval",
+                "AAI_NpcIdleInterval".Translate(NpcIdleIntervalTicks, (NpcIdleIntervalTicks / 60f).ToString("0.#")),
+                NpcIdleIntervalTicks, 30f, 600f) / 10f) * 10;
+            // Only with a rule that waits, such as the Runesmith Invokes
+            if (AbilityAIGather.Any)
+                Check(list, "AAI_GatherWait", ref GatherWaitNpcs, "AAI_GatherWaitNpcs_Tip");
+        }
+
+        // Each permission only with a rule that needs it: the gates with a rule that has the gate (VPE's addon paths,
+        // Alpha Animals), single-use gear with a rule on worn gear, the remote shield with Biotech's rule
+        private static void DoRestricted(Listing_Standard list)
+        {
+            var gates = AbilityAINpcGates.Used;
+            if (gates != AbilityAINpcGate.None)
+            {
+                Section(list, "AAI_Section_Dangerous");
+                if ((gates & AbilityAINpcGate.InstantKill) != 0) Check(list, "AAI_NpcInstantKill", ref NpcInstantKill);
+                if ((gates & AbilityAINpcGate.Maiming) != 0) Check(list, "AAI_NpcMaiming", ref NpcMaiming);
+                if ((gates & AbilityAINpcGate.BaseWrecking) != 0) Check(list, "AAI_NpcBaseWrecking", ref NpcBaseWrecking);
+                Hint(list, "AAI_Dangerous_Desc");
+            }
+            if (ApparelAIAbility.Any)
+            {
+                Section(list, "AAI_Section_SingleUse");
+                Check(list, "AAI_NpcSingleUseItems", ref NpcSingleUseItems);
+            }
+            if ((AbilityAISwitches.Used & AbilityAISwitch.RemoteShieldEnemies) != 0)
+            {
+                Section(list, "AAI_Section_Mechanitor");
+                Check(list, "AAI_RemoteShieldEnemies", ref RemoteShieldEnemies);
+            }
+        }
+
+        private static void DoYourPawns(Listing_Standard list)
+        {
+            Check(list, "AAI_ShowMarker", ref ShowMarker);
+            Check(list, "AAI_ChargeGapClose", ref ChargeGapClose);
+            if (AbilityAIGather.Any)
+                Check(list, "AAI_GatherWait", ref GatherWaitPlayer, "AAI_GatherWaitPlayer_Tip");
+            Section(list, "AAI_ReturnTo", "AAI_ReturnTo_Tip");
+            In(list);
+            if (Radio(list, "AAI_ReturnTo_Original", !ReturnToCover)) ReturnToCover = false;
+            if (Radio(list, "AAI_ReturnTo_Cover", ReturnToCover)) ReturnToCover = true;
+            Out(list);
+        }
+
+        private static void DoUndrafted(Listing_Standard list)
+        {
+            UndraftedIntervalTicks = Mathf.RoundToInt(Slider(list, "AAI_UndraftedInterval",
+                "AAI_UndraftedInterval".Translate(UndraftedIntervalTicks, (UndraftedIntervalTicks / 60f).ToString("0.#")),
+                UndraftedIntervalTicks, 30f, 1200f) / 10f) * 10;
+            if (Button(list, "AAI_BlockedJobs", "AAI_BlockedJobs".Translate(AbilityAIBlockedJobs.Count)))
+                Find.WindowStack.Add(new Dialog_BlockedJobs());
+        }
+
+        private static void DoRecasting(Listing_Standard list)
+        {
+            Check(list, "AAI_RecastTrackNewCasts", ref RecastTrackNewCasts);
+            RecastAt = Mathf.Round(Slider(list, "AAI_RecastAt",
+                RecastAt <= 0f ? "AAI_RecastAt_Gone".Translate() : "AAI_RecastAt".Translate(Mathf.RoundToInt(RecastAt * 100f)),
+                RecastAt, 0f, 0.5f) * 100f) / 100f;
+            Hint(list, "AAI_Recast_Desc");
+        }
+
+        // Only the rows some rule reads: without VPE's Technomancer psycasts there is no Enchant row
+        private static void DoZoneCasting(Listing_Standard list)
+        {
+            if (AbilityAIZones.Uses(AbilityAIZoneTarget.QualityItems))
+                ZoneEnchantUpTo = (QualityCategory)Mathf.RoundToInt(Slider(list, "AAI_ZoneEnchantUpTo",
+                    "AAI_ZoneEnchantUpTo".Translate(ZoneEnchantUpTo.GetLabel()),
+                    (float)ZoneEnchantUpTo, (float)QualityCategory.Normal, (float)QualityCategory.Masterwork));
+            if (AbilityAIZones.Uses(AbilityAIZoneTarget.Damaged))
+                ZoneMendBelow = Mathf.Round(Slider(list, "AAI_ZoneMendBelow",
+                    "AAI_ZoneMendBelow".Translate(Mathf.RoundToInt(ZoneMendBelow * 100f)), ZoneMendBelow, 0.1f, 1f) * 20f) / 20f;
+            if (AbilityAIZones.Uses(AbilityAIZoneTarget.Rechargeable))
+                ZoneRechargeBelow = Mathf.Round(Slider(list, "AAI_ZoneRechargeBelow",
+                    "AAI_ZoneRechargeBelow".Translate(Mathf.RoundToInt(ZoneRechargeBelow * 100f)), ZoneRechargeBelow, 0.1f, 1f) * 20f) / 20f;
+            if (AbilityAIZones.Uses(AbilityAIZoneTarget.Unfinished))
+                ZoneTimeskipMaxAge = Mathf.RoundToInt(Slider(list, "AAI_ZoneTimeskipMaxAge",
+                    "AAI_ZoneTimeskipMaxAge".Translate(ZoneTimeskipMaxAge), ZoneTimeskipMaxAge, 14f, 120f));
+            if (AbilityAIZones.Uses(AbilityAIZoneTarget.HumanlikeCorpses))
+                Check(list, "AAI_ZoneEnthrallOnlyWithEnemies", ref ZoneEnthrallOnlyWithEnemies);
+            if (AbilityAIZones.Uses(AbilityAIZoneTarget.ConsumableCorpses))
+                ZoneConsumeMinCorpses = Mathf.RoundToInt(Slider(list, "AAI_ZoneConsumeMinCorpses",
+                    "AAI_ZoneConsumeMinCorpses".Translate(ZoneConsumeMinCorpses), ZoneConsumeMinCorpses, 1f, 20f));
+            if (AbilityAIZones.Uses(AbilityAIZoneTarget.LowMood))
+                ZoneJoyBelowMood = Mathf.Round(Slider(list, "AAI_ZoneJoyBelowMood",
+                    "AAI_ZoneJoyBelowMood".Translate(Mathf.RoundToInt(ZoneJoyBelowMood * 100f)), ZoneJoyBelowMood, 0.05f, 0.9f) * 20f) / 20f;
+            if (AbilityAIZones.Uses(AbilityAIZoneTarget.LowMood) || AbilityAIZones.Uses(AbilityAIZoneTarget.Inspirable)
+                || AbilityAIZones.Uses(AbilityAIZoneTarget.ColonistsWithout))
+                Check(list, "AAI_ZoneWordsOnSlaves", ref ZoneWordsOnSlaves);
+            if (AbilityAIZones.Uses(AbilityAIZoneTarget.Visitors))
+                ZoneAllianceBelowGoodwill = Mathf.RoundToInt(Slider(list, "AAI_ZoneAllianceBelowGoodwill",
+                    "AAI_ZoneAllianceBelowGoodwill".Translate(ZoneAllianceBelowGoodwill), ZoneAllianceBelowGoodwill, -75f, 100f) / 5f) * 5;
+            if (AbilityAIZones.Uses(AbilityAIZoneTarget.LeechHosts))
+            {
+                Check(list, "AAI_ZoneLeechPrisoners", ref ZoneLeechPrisoners);
+                Check(list, "AAI_ZoneLeechSlaves", ref ZoneLeechSlaves);
+            }
+            Hint(list, "AAI_Zone_Desc");
+        }
+
+        private static void DoCastMarkers(Listing_Standard list)
+        {
+            if (AbilityAISpots.Uses(AbilityAISpotKind.Crops))
+                SpotCropMinCells = Mathf.RoundToInt(Slider(list, "AAI_SpotCropMinCells",
+                    "AAI_SpotCropMinCells".Translate(SpotCropMinCells), SpotCropMinCells, 1f, 100f));
+            if (AbilityAISpots.Uses(AbilityAISpotKind.Trees))
+                SpotTreeMinCells = Mathf.RoundToInt(Slider(list, "AAI_SpotTreeMinCells",
+                    "AAI_SpotTreeMinCells".Translate(SpotTreeMinCells), SpotTreeMinCells, 1f, 40f));
+            Hint(list, "AAI_Spot_Desc");
+        }
+
+        private static void DoDynamicPriority(Listing_Standard list)
+        {
+            PriorityPerValue = Mathf.Round(Slider(list, "AAI_PriorityPerValue",
+                "AAI_PriorityPerValue".Translate(PriorityPerValue.ToString("0.0#")), PriorityPerValue, 0.1f, 2f) * 20f) / 20f;
+            MaxPriorityBonus = Mathf.Round(Slider(list, "AAI_MaxPriorityBonus",
+                "AAI_MaxPriorityBonus".Translate(MaxPriorityBonus.ToString("0.#")), MaxPriorityBonus, 0f, 5f) * 2f) / 2f;
+        }
+
+        private static void DoMentalBreaks(Listing_Standard list)
+        {
+            Section(list, "AAI_CalmBreaks", "AAI_CalmBreaks_Tip");
+            In(list);
+            if (Radio(list, "AAI_CalmBreaks_Aggressive", CalmBreaks == AbilityAICalmBreaks.Aggressive))
+                CalmBreaks = AbilityAICalmBreaks.Aggressive;
+            if (Radio(list, "AAI_CalmBreaks_Major", CalmBreaks == AbilityAICalmBreaks.MajorAndExtreme))
+                CalmBreaks = AbilityAICalmBreaks.MajorAndExtreme;
+            if (Radio(list, "AAI_CalmBreaks_Any", CalmBreaks == AbilityAICalmBreaks.Any))
+                CalmBreaks = AbilityAICalmBreaks.Any;
+            Gap(list, 6f);
+            CalmRange = Mathf.Round(Slider(list, "AAI_CalmRange", "AAI_CalmRange".Translate(CalmRange.ToString("0")), CalmRange, 5f, 60f));
+            Out(list);
+            Section(list, "AAI_BrokenAllies", "AAI_BrokenAllies_Tip");
+            In(list);
+            if (Radio(list, "AAI_BrokenAllies_Never", BrokenAllies == AbilityAIBrokenAllies.Never))
+                BrokenAllies = AbilityAIBrokenAllies.Never;
+            if (Radio(list, "AAI_BrokenAllies_Harmless", BrokenAllies == AbilityAIBrokenAllies.HarmlessOnly))
+                BrokenAllies = AbilityAIBrokenAllies.HarmlessOnly;
+            if (Radio(list, "AAI_BrokenAllies_Any", BrokenAllies == AbilityAIBrokenAllies.Any))
+                BrokenAllies = AbilityAIBrokenAllies.Any;
+            Out(list);
+            Section(list, "AAI_Section_Breaks");
+            Check(list, "AAI_BreakCasting", ref BreakCasting);
+        }
+
+        private static void DoSkip(Listing_Standard list)
+        {
+            Check(list, "AAI_SkipRepel", ref SkipRepel);
+            Check(list, "AAI_SkipRescue", ref SkipRescue);
+            Check(list, "AAI_SkipEscape", ref SkipEscape);
+        }
+
+        private static void DoBarriers(Listing_Standard list)
+        {
+            BarrierMinShooters = Mathf.RoundToInt(Slider(list, "AAI_BarrierMinShooters",
+                "AAI_BarrierMinShooters".Translate(BarrierMinShooters), BarrierMinShooters, 1f, 10f));
+            BarrierDropFraction = Mathf.Round(Slider(list, "AAI_BarrierDropFraction",
+                "AAI_BarrierDropFraction".Translate(Mathf.RoundToInt(BarrierDropFraction * 100f)), BarrierDropFraction, 0.1f, 1f) * 20f) / 20f;
+            BarrierDropTicks = Mathf.RoundToInt(Slider(list, "AAI_BarrierDropSeconds",
+                "AAI_BarrierDropSeconds".Translate((BarrierDropTicks / 60f).ToString("0.#")), BarrierDropTicks, 0f, 600f) / 30f) * 30;
+            Hint(list, "AAI_Barrier_Desc");
+        }
+
+        private static void DoGroupLink(Listing_Standard list)
+        {
+            GroupLinkMinTargets = Mathf.RoundToInt(Slider(list, "AAI_GroupLinkMinTargets",
+                "AAI_GroupLinkMinTargets".Translate(GroupLinkMinTargets), GroupLinkMinTargets, 2f, 10f));
+            Check(list, "AAI_GroupLinkKeep", ref GroupLinkKeep);
+            Hint(list, "AAI_GroupLink_Desc");
+        }
+
+        private static void DoWornGear(Listing_Standard list)
+        {
+            // Only with a Deploy rule on gear (Anomaly's turret pack, modded drone packs)
+            if (!AbilityAIWorker_Deploy.UsedByGear)
+            {
+                Note(list, "AAI_NothingToSet".Translate());
+                return;
+            }
+            Section(list, "AAI_Section_Deploy");
+            MaxDeployedNear = Mathf.RoundToInt(Slider(list, "AAI_MaxDeployedNear",
+                "AAI_MaxDeployedNear".Translate(MaxDeployedNear), MaxDeployedNear, 1f, 6f));
+        }
+
+        private static void DoSummons(Listing_Standard list)
+        {
+            MaxSummonedNear = Mathf.RoundToInt(Slider(list, "AAI_MaxSummonedNear",
+                "AAI_MaxSummonedNear".Translate(MaxSummonedNear), MaxSummonedNear, 1f, 10f));
+        }
+
+        // A section per other mod, each only while that mod is loaded
+        private static void DoCompatibility(Listing_Standard list)
+        {
+            if (AbilityAICombatAI.Loaded)
+            {
+                Section(list, "AAI_Section_Cai");
+                Check(list, "AAI_CaiHoldNpcs", ref CaiHoldNpcs);
+                if (AbilityAICombatAI.SeesAutoControl)
+                    Check(list, "AAI_CaiHoldColonists", ref CaiHoldColonists);
+                Hint(list, "AAI_Cai_Desc");
+            }
+            if (AbilityAIPerspectiveShift.Loaded)
+            {
+                Section(list, "AAI_Section_PerspectiveShift");
+                Check(list, "AAI_PerspectiveShiftOff", ref PerspectiveShiftOff);
+            }
+            if (AbilityAISearchAndDestroy.Loaded)
+            {
+                Section(list, "AAI_Section_SearchAndDestroy");
+                Check(list, "AAI_SearchAndDestroyCasts", ref SearchAndDestroyCasts);
+            }
+            if (VpeSpawnerPatchApplied)
+            {
+                Section(list, "AAI_Section_Vpe");
+                Check(list, "AAI_VpeQuietSpawners", ref VpeQuietSpawners);
+            }
+            if (BetterAutocastActive)
+            {
+                bool before = BetterAutocastOwns;
+                Section(list, "AAI_AutocastOwner", "AAI_AutocastOwner_Tip");
+                In(list);
+                if (Radio(list, "AAI_AutocastOwner_AbilityAI", !BetterAutocastOwns)) BetterAutocastOwns = false;
+                if (Radio(list, "AAI_AutocastOwner_BetterAutocast", BetterAutocastOwns)) BetterAutocastOwns = true;
+                Out(list);
+                if (before != BetterAutocastOwns) AbilityAIAutocast.NotifyOwnerChanged();
+            }
+        }
+
+        private static void DoDebug(Listing_Standard list)
+        {
+            bool wasLogging = DebugLog;
+            Check(list, "AAI_DebugLog", ref DebugLog);
+            // Inside the scroll view: a throwing handler would leave it unclosed and break the window's layout
+            if (DebugLog && !wasLogging)
+            {
+                try { DebugLogSwitchedOn?.Invoke(); }
+                catch (Exception e) { Log.Error($"[Ability AI] Switching on the dev log's extras failed: {e}"); }
+            }
+        }
+
+        // Each helper below records its setting and returns while the search indexes, and otherwise draws it: gold
+        // words and a gold bar when it matches, dimmed when the search is on and it doesn't. Most explanations here
+        // are tooltips, so a match shows its tooltip under it: otherwise a word found only there would leave a bar on
+        // a row with nothing gold in it.
+
+        private static Color Ink(bool dim) => dim ? new Color(1f, 1f, 1f, SearchDimAlpha) : Color.white;
+
+        // tipKey null: the key's _Tip; "": no tooltip. The tooltip key also names the setting when given, since two
+        // pages share the GatherWait label
+        private static string TipOf(string key, string tipKey) =>
+            tipKey == "" ? null : (tipKey ?? key + "_Tip").Translate().ToString();
+
+        private static void Check(Listing_Standard list, string key, ref bool value, string tipKey = null)
+        {
+            string label = key.Translate(), tip = TipOf(key, tipKey), id = tipKey.NullOrEmpty() ? key : tipKey;
+            if (Search.Indexing)
+            {
+                Search.Add(id, label + " " + tip);
+                return;
+            }
+            bool hit = Search.Hit(id);
+            float top = list.CurHeight;
+            GUI.color = Ink(Search.Dims(id));
+            list.CheckboxLabeled(hit ? Search.Mark(label) : label, ref value, tip);
+            GUI.color = Color.white;
+            if (hit) MarkHit(list, tip, top);
+        }
+
+        // label: the line above the slider, with its value in it. Returns the slider's raw value for the caller to
+        // round, and the value unchanged while indexing
+        private static float Slider(Listing_Standard list, string key, string label, float value, float min, float max, string tipKey = null)
+        {
+            string tip = TipOf(key, tipKey);
+            if (Search.Indexing)
+            {
+                Search.Add(key, label + " " + tip);
+                return value;
+            }
+            bool hit = Search.Hit(key), dim = Search.Dims(key);
+            float top = list.CurHeight;
+            GUI.color = Ink(dim);
+            list.Label(hit ? Search.Mark(label) : label, -1f, tip);
+            GUI.color = Color.white;
+            Rect rail = list.GetRect(22f);
+            float moved = Widgets.HorizontalSlider(rail, value, min, max);
+            // The slider sets its own colours, hence a veil drawn over it
+            if (dim) Widgets.DrawBoxSolid(rail, SearchVeil);
+            list.Gap(list.verticalSpacing);
+            if (hit) MarkHit(list, tip, top);
+            return moved;
+        }
+
+        private static bool Radio(Listing_Standard list, string key, bool active)
+        {
+            string label = key.Translate(), tip = TipOf(key, null);
+            if (Search.Indexing)
+            {
+                Search.Add(key, label + " " + tip);
+                return false;
+            }
+            bool hit = Search.Hit(key);
+            float top = list.CurHeight;
+            GUI.color = Ink(Search.Dims(key));
+            bool clicked = list.RadioButton(hit ? Search.Mark(label) : label, active, 0f, tip);
+            GUI.color = Color.white;
+            if (hit) MarkHit(list, tip, top);
+            return clicked;
+        }
+
+        private static bool Button(Listing_Standard list, string key, string label)
+        {
+            string tip = TipOf(key, null);
+            if (Search.Indexing)
+            {
+                Search.Add(key, label + " " + tip);
+                return false;
+            }
+            bool hit = Search.Hit(key);
+            float top = list.CurHeight;
+            Rect rect = list.GetRect(30f);
+            rect.width = Mathf.Min(rect.width, 320f);
+            GUI.color = Ink(Search.Dims(key));
+            bool clicked = Widgets.ButtonText(rect, hit ? Search.Mark(label) : label);
+            GUI.color = Color.white;
+            TooltipHandler.TipRegion(rect, tip);
+            list.Gap(list.verticalSpacing);
+            if (hit) MarkHit(list, tip, top);
+            return clicked;
+        }
+
+        // A section's title counts toward each of its settings in the search, so "raider radius" finds a radius under a
+        // section about raiders
+        private static void Section(Listing_Standard list, string key, string tipKey = null)
+        {
+            string text = key.Translate();
+            if (Search.Indexing)
+            {
+                Search.Section(key, text);
+                return;
+            }
+            list.Gap(10f);
+            GUI.color = Ink(Search.SectionDims(key));
+            string label = (Search.SectionHit(key) ? Search.Mark(text) : text).Colorize(ColoredText.TipSectionTitleColor);
+            if (tipKey == null) list.Label(label);
+            else list.Label(label, -1f, new TipSignal(tipKey.Translate()));
+            GUI.color = Color.white;
+        }
+
+        // Explanations shown on the page: found by the search like a setting
+        private static void Hint(Listing_Standard list, string key)
+        {
+            string text = key.Translate();
+            if (Search.Indexing)
+            {
+                Search.Add(key, text);
+                return;
+            }
+            bool hit = Search.Hit(key);
+            float top = list.CurHeight;
+            Tiny(list, hit ? Search.Mark(text) : text, 0f, Search.Dims(key));
+            if (hit) MarkHit(list, null, top);
+        }
+
+        private static void Note(Listing_Standard list, string text) => Tiny(list, text, 0f, false);
+
+        private static void Tiny(Listing_Standard list, string text, float indent, bool dim)
+        {
+            Text.Font = GameFont.Tiny;
+            var ink = ColoredText.SubtleGrayColor;
+            if (dim) ink.a *= SearchDimAlpha;
+            GUI.color = ink;
+            float width = list.ColumnWidth - indent;
+            Rect rect = list.GetRect(Text.CalcHeight(text, width));
+            Widgets.Label(new Rect(rect.x + indent, rect.y, width, rect.height), text);
+            GUI.color = Color.white;
+            Text.Font = GameFont.Small;
+            list.Gap(list.verticalSpacing);
+        }
+
+        private static void MarkHit(Listing_Standard list, string tip, float top)
+        {
+            if (!tip.NullOrEmpty())
+            {
+                Tiny(list, Search.Mark(tip), TipIndent, false);
+                list.Gap(4f);
+            }
+            Search.MarkRect(new Rect(0f, top - 2f, list.ColumnWidth, list.CurHeight - top + 2f));
+        }
+
+        private static void Gap(Listing_Standard list, float height = 12f)
+        {
+            if (!Search.Indexing) list.Gap(height);
+        }
+
         // Listing.Indent moves the left edge only; without narrowing the column too, indented rows (and their
         // checkboxes, drawn at the right edge) would run past the scroll view
         private static void In(Listing_Standard list)
         {
+            if (Search.Indexing) return;
             list.Indent(IndentWidth);
             list.ColumnWidth -= IndentWidth;
         }
 
         private static void Out(Listing_Standard list)
         {
+            if (Search.Indexing) return;
             list.Outdent(IndentWidth);
             list.ColumnWidth += IndentWidth;
-        }
-
-        private static void Section(Listing_Standard list, string key, string tipKey = null)
-        {
-            list.Gap(10f);
-            string label = key.Translate().Colorize(ColoredText.TipSectionTitleColor);
-            if (tipKey == null) list.Label(label);
-            else list.Label(label, -1f, new TipSignal(tipKey.Translate()));
-        }
-
-        private static void Hint(Listing_Standard list, string key)
-        {
-            Text.Font = GameFont.Tiny;
-            GUI.color = ColoredText.SubtleGrayColor;
-            list.Label(key.Translate());
-            GUI.color = Color.white;
-            Text.Font = GameFont.Small;
         }
 
         // Drawn before the lock, so it reads at full strength above the greyed settings
@@ -318,309 +811,6 @@ namespace AbilityAI
             GUI.color = ColoredText.SubtleGrayColor;
             Widgets.Label(r.ContractedBy(8f, 5f), text);
             GUI.color = Color.white;
-        }
-
-        private static void DoGeneral(Listing_Standard list)
-        {
-            list.Label("AAI_MinGap".Translate(MinGapSeconds.ToString("0.#")));
-            MinGapSeconds = Mathf.Round(list.Slider(MinGapSeconds, 0f, 30f) * 2f) / 2f;
-            Hint(list, "AAI_MinGap_Desc");
-            list.Gap();
-            list.Label(BuffEnemyRange > 0 ? "AAI_BuffEnemyRange".Translate(BuffEnemyRange) : "AAI_BuffEnemyRange_Off".Translate(),
-                -1f, "AAI_BuffEnemyRange_Tip".Translate());
-            BuffEnemyRange = Mathf.RoundToInt(list.Slider(BuffEnemyRange, 0f, 60f));
-            Section(list, "AAI_Section_DynamicPriority");
-            list.CheckboxLabeled("AAI_DynamicPriority".Translate(), ref DynamicPriority, "AAI_DynamicPriority_Tip".Translate());
-            if (DynamicPriority)
-            {
-                list.Label("AAI_PriorityPerValue".Translate(PriorityPerValue.ToString("0.0#")), -1f, "AAI_PriorityPerValue_Tip".Translate());
-                PriorityPerValue = Mathf.Round(list.Slider(PriorityPerValue, 0.1f, 2f) * 20f) / 20f;
-                list.Label("AAI_MaxPriorityBonus".Translate(MaxPriorityBonus.ToString("0.#")), -1f, "AAI_MaxPriorityBonus_Tip".Translate());
-                MaxPriorityBonus = Mathf.Round(list.Slider(MaxPriorityBonus, 0f, 5f) * 2f) / 2f;
-            }
-            Hint(list, "AAI_DynamicPriority_Desc");
-            // Only with a rule that names it (Biotech's Remote shield)
-            if ((AbilityAISwitches.Used & AbilityAISwitch.RemoteShieldEnemies) != 0)
-            {
-                Section(list, "AAI_Section_Mechanitor");
-                list.CheckboxLabeled("AAI_RemoteShieldEnemies".Translate(), ref RemoteShieldEnemies, "AAI_RemoteShieldEnemies_Tip".Translate());
-            }
-        }
-
-        private static void DoOtherFactions(Listing_Standard list)
-        {
-            Section(list, "AAI_Who");
-            In(list);
-            list.CheckboxLabeled("AAI_Hostiles".Translate(), ref Hostiles, "AAI_Hostiles_Tip".Translate());
-            list.CheckboxLabeled("AAI_NonHostiles".Translate(), ref NonHostiles, "AAI_NonHostiles_Tip".Translate());
-            list.CheckboxLabeled("AAI_Animals".Translate(), ref Animals, "AAI_Animals_Tip".Translate());
-            list.CheckboxLabeled("AAI_Mechs".Translate(), ref Mechs, "AAI_Mechs_Tip".Translate());
-            Out(list);
-            Hint(list, "AAI_Who_Desc");
-            Section(list, "AAI_What");
-            list.CheckboxLabeled("AAI_Unclaimed".Translate(), ref Unclaimed, "AAI_Unclaimed_Tip".Translate());
-            Hint(list, "AAI_Unclaimed_Desc");
-            list.CheckboxLabeled("AAI_Approach".Translate(), ref Approach, "AAI_Approach_Tip".Translate());
-            list.CheckboxLabeled("AAI_NpcWalkInCombat".Translate(), ref NpcWalkInCombat, "AAI_NpcWalkInCombat_Tip".Translate());
-            list.Label("AAI_NpcIdleInterval".Translate(NpcIdleIntervalTicks, (NpcIdleIntervalTicks / 60f).ToString("0.#")),
-                -1f, "AAI_NpcIdleInterval_Tip".Translate());
-            NpcIdleIntervalTicks = Mathf.RoundToInt(list.Slider(NpcIdleIntervalTicks, 30f, 600f) / 10f) * 10;
-            // Only with a rule that waits, such as the Runesmith Invokes
-            if (AbilityAIGather.Any)
-                list.CheckboxLabeled("AAI_GatherWait".Translate(), ref GatherWaitNpcs, "AAI_GatherWaitNpcs_Tip".Translate());
-            // Only with a rule on worn gear
-            if (ApparelAIAbility.Any)
-                list.CheckboxLabeled("AAI_NpcSingleUseItems".Translate(), ref NpcSingleUseItems, "AAI_NpcSingleUseItems_Tip".Translate());
-            // Only with a rule that has the gate, such as the VPE addon paths'
-            var gates = AbilityAINpcGates.Used;
-            if (gates != AbilityAINpcGate.None)
-            {
-                Section(list, "AAI_Section_Dangerous");
-                if ((gates & AbilityAINpcGate.InstantKill) != 0)
-                    list.CheckboxLabeled("AAI_NpcInstantKill".Translate(), ref NpcInstantKill, "AAI_NpcInstantKill_Tip".Translate());
-                if ((gates & AbilityAINpcGate.Maiming) != 0)
-                    list.CheckboxLabeled("AAI_NpcMaiming".Translate(), ref NpcMaiming, "AAI_NpcMaiming_Tip".Translate());
-                if ((gates & AbilityAINpcGate.BaseWrecking) != 0)
-                    list.CheckboxLabeled("AAI_NpcBaseWrecking".Translate(), ref NpcBaseWrecking, "AAI_NpcBaseWrecking_Tip".Translate());
-                Hint(list, "AAI_Dangerous_Desc");
-            }
-        }
-
-        private static void DoYourPawns(Listing_Standard list)
-        {
-            list.CheckboxLabeled("AAI_ShowMarker".Translate(), ref ShowMarker, "AAI_ShowMarker_Tip".Translate());
-            list.CheckboxLabeled("AAI_ChargeGapClose".Translate(), ref ChargeGapClose, "AAI_ChargeGapClose_Tip".Translate());
-            if (AbilityAIGather.Any)
-                list.CheckboxLabeled("AAI_GatherWait".Translate(), ref GatherWaitPlayer, "AAI_GatherWaitPlayer_Tip".Translate());
-            Section(list, "AAI_Section_Undrafted");
-            list.CheckboxLabeled("AAI_UndraftedAutocast".Translate(), ref UndraftedAutocast, "AAI_UndraftedAutocast_Tip".Translate());
-            if (UndraftedAutocast)
-            {
-                In(list);
-                list.Label("AAI_UndraftedInterval".Translate(UndraftedIntervalTicks, (UndraftedIntervalTicks / 60f).ToString("0.#")),
-                    -1f, "AAI_UndraftedInterval_Tip".Translate());
-                UndraftedIntervalTicks = Mathf.RoundToInt(list.Slider(UndraftedIntervalTicks, 30f, 1200f) / 10f) * 10;
-                Rect jobs = list.GetRect(30f);
-                jobs.width = Mathf.Min(jobs.width, 320f);
-                if (Widgets.ButtonText(jobs, "AAI_BlockedJobs".Translate(AbilityAIBlockedJobs.Count)))
-                    Find.WindowStack.Add(new Dialog_BlockedJobs());
-                TooltipHandler.TipRegion(jobs, "AAI_BlockedJobs_Tip".Translate());
-                Out(list);
-            }
-            Section(list, "AAI_ReturnTo", "AAI_ReturnTo_Tip");
-            In(list);
-            if (list.RadioButton("AAI_ReturnTo_Original".Translate(), !ReturnToCover, 0f, "AAI_ReturnTo_Original_Tip".Translate()))
-                ReturnToCover = false;
-            if (list.RadioButton("AAI_ReturnTo_Cover".Translate(), ReturnToCover, 0f, "AAI_ReturnTo_Cover_Tip".Translate()))
-                ReturnToCover = true;
-            Out(list);
-        }
-
-        private static void DoMentalBreaks(Listing_Standard list)
-        {
-            Section(list, "AAI_CalmBreaks", "AAI_CalmBreaks_Tip");
-            In(list);
-            if (list.RadioButton("AAI_CalmBreaks_Aggressive".Translate(), CalmBreaks == AbilityAICalmBreaks.Aggressive, 0f,
-                "AAI_CalmBreaks_Aggressive_Tip".Translate()))
-                CalmBreaks = AbilityAICalmBreaks.Aggressive;
-            if (list.RadioButton("AAI_CalmBreaks_Major".Translate(), CalmBreaks == AbilityAICalmBreaks.MajorAndExtreme, 0f,
-                "AAI_CalmBreaks_Major_Tip".Translate()))
-                CalmBreaks = AbilityAICalmBreaks.MajorAndExtreme;
-            if (list.RadioButton("AAI_CalmBreaks_Any".Translate(), CalmBreaks == AbilityAICalmBreaks.Any, 0f,
-                "AAI_CalmBreaks_Any_Tip".Translate()))
-                CalmBreaks = AbilityAICalmBreaks.Any;
-            list.Gap(6f);
-            list.Label("AAI_CalmRange".Translate(CalmRange.ToString("0")), -1f, "AAI_CalmRange_Tip".Translate());
-            CalmRange = Mathf.Round(list.Slider(CalmRange, 5f, 60f));
-            Out(list);
-            Section(list, "AAI_BrokenAllies", "AAI_BrokenAllies_Tip");
-            In(list);
-            if (list.RadioButton("AAI_BrokenAllies_Never".Translate(), BrokenAllies == AbilityAIBrokenAllies.Never, 0f,
-                "AAI_BrokenAllies_Never_Tip".Translate()))
-                BrokenAllies = AbilityAIBrokenAllies.Never;
-            if (list.RadioButton("AAI_BrokenAllies_Harmless".Translate(), BrokenAllies == AbilityAIBrokenAllies.HarmlessOnly, 0f,
-                "AAI_BrokenAllies_Harmless_Tip".Translate()))
-                BrokenAllies = AbilityAIBrokenAllies.HarmlessOnly;
-            if (list.RadioButton("AAI_BrokenAllies_Any".Translate(), BrokenAllies == AbilityAIBrokenAllies.Any, 0f,
-                "AAI_BrokenAllies_Any_Tip".Translate()))
-                BrokenAllies = AbilityAIBrokenAllies.Any;
-            Out(list);
-            Section(list, "AAI_Section_Breaks");
-            list.CheckboxLabeled("AAI_BreakCasting".Translate(), ref BreakCasting, "AAI_BreakCasting_Tip".Translate());
-        }
-
-        private static void DoRecasting(Listing_Standard list)
-        {
-            list.CheckboxLabeled("AAI_RecastTrackNewCasts".Translate(), ref RecastTrackNewCasts, "AAI_RecastTrackNewCasts_Tip".Translate());
-            list.Label(RecastAt <= 0f ? "AAI_RecastAt_Gone".Translate() : "AAI_RecastAt".Translate(Mathf.RoundToInt(RecastAt * 100f)),
-                -1f, "AAI_RecastAt_Tip".Translate());
-            RecastAt = Mathf.Round(list.Slider(RecastAt, 0f, 0.5f) * 100f) / 100f;
-            Hint(list, "AAI_Recast_Desc");
-        }
-
-        // Only the rows some rule reads: without VPE's Technomancer psycasts there is no Enchant row
-        private static void DoZoneCasting(Listing_Standard list)
-        {
-            if (AbilityAIZones.Uses(AbilityAIZoneTarget.QualityItems))
-            {
-                list.Label("AAI_ZoneEnchantUpTo".Translate(ZoneEnchantUpTo.GetLabel()), -1f, "AAI_ZoneEnchantUpTo_Tip".Translate());
-                ZoneEnchantUpTo = (QualityCategory)Mathf.RoundToInt(list.Slider((float)ZoneEnchantUpTo, (float)QualityCategory.Normal, (float)QualityCategory.Masterwork));
-            }
-            if (AbilityAIZones.Uses(AbilityAIZoneTarget.Damaged))
-            {
-                list.Label("AAI_ZoneMendBelow".Translate(Mathf.RoundToInt(ZoneMendBelow * 100f)), -1f, "AAI_ZoneMendBelow_Tip".Translate());
-                ZoneMendBelow = Mathf.Round(list.Slider(ZoneMendBelow, 0.1f, 1f) * 20f) / 20f;
-            }
-            if (AbilityAIZones.Uses(AbilityAIZoneTarget.Rechargeable))
-            {
-                list.Label("AAI_ZoneRechargeBelow".Translate(Mathf.RoundToInt(ZoneRechargeBelow * 100f)), -1f, "AAI_ZoneRechargeBelow_Tip".Translate());
-                ZoneRechargeBelow = Mathf.Round(list.Slider(ZoneRechargeBelow, 0.1f, 1f) * 20f) / 20f;
-            }
-            if (AbilityAIZones.Uses(AbilityAIZoneTarget.Unfinished))
-            {
-                list.Label("AAI_ZoneTimeskipMaxAge".Translate(ZoneTimeskipMaxAge), -1f, "AAI_ZoneTimeskipMaxAge_Tip".Translate());
-                ZoneTimeskipMaxAge = Mathf.RoundToInt(list.Slider(ZoneTimeskipMaxAge, 14f, 120f));
-            }
-            if (AbilityAIZones.Uses(AbilityAIZoneTarget.HumanlikeCorpses))
-                list.CheckboxLabeled("AAI_ZoneEnthrallOnlyWithEnemies".Translate(), ref ZoneEnthrallOnlyWithEnemies, "AAI_ZoneEnthrallOnlyWithEnemies_Tip".Translate());
-            if (AbilityAIZones.Uses(AbilityAIZoneTarget.ConsumableCorpses))
-            {
-                list.Label("AAI_ZoneConsumeMinCorpses".Translate(ZoneConsumeMinCorpses), -1f, "AAI_ZoneConsumeMinCorpses_Tip".Translate());
-                ZoneConsumeMinCorpses = Mathf.RoundToInt(list.Slider(ZoneConsumeMinCorpses, 1f, 20f));
-            }
-            if (AbilityAIZones.Uses(AbilityAIZoneTarget.LowMood))
-            {
-                list.Label("AAI_ZoneJoyBelowMood".Translate(Mathf.RoundToInt(ZoneJoyBelowMood * 100f)), -1f, "AAI_ZoneJoyBelowMood_Tip".Translate());
-                ZoneJoyBelowMood = Mathf.Round(list.Slider(ZoneJoyBelowMood, 0.05f, 0.9f) * 20f) / 20f;
-            }
-            if (AbilityAIZones.Uses(AbilityAIZoneTarget.LowMood) || AbilityAIZones.Uses(AbilityAIZoneTarget.Inspirable)
-                || AbilityAIZones.Uses(AbilityAIZoneTarget.ColonistsWithout))
-                list.CheckboxLabeled("AAI_ZoneWordsOnSlaves".Translate(), ref ZoneWordsOnSlaves, "AAI_ZoneWordsOnSlaves_Tip".Translate());
-            if (AbilityAIZones.Uses(AbilityAIZoneTarget.Visitors))
-            {
-                list.Label("AAI_ZoneAllianceBelowGoodwill".Translate(ZoneAllianceBelowGoodwill), -1f, "AAI_ZoneAllianceBelowGoodwill_Tip".Translate());
-                ZoneAllianceBelowGoodwill = Mathf.RoundToInt(list.Slider(ZoneAllianceBelowGoodwill, -75f, 100f) / 5f) * 5;
-            }
-            if (AbilityAIZones.Uses(AbilityAIZoneTarget.LeechHosts))
-            {
-                list.CheckboxLabeled("AAI_ZoneLeechPrisoners".Translate(), ref ZoneLeechPrisoners, "AAI_ZoneLeechPrisoners_Tip".Translate());
-                list.CheckboxLabeled("AAI_ZoneLeechSlaves".Translate(), ref ZoneLeechSlaves, "AAI_ZoneLeechSlaves_Tip".Translate());
-            }
-            Hint(list, "AAI_Zone_Desc");
-        }
-
-        private static void DoCastMarkers(Listing_Standard list)
-        {
-            if (AbilityAISpots.Uses(AbilityAISpotKind.Crops))
-            {
-                list.Label("AAI_SpotCropMinCells".Translate(SpotCropMinCells), -1f, "AAI_SpotCropMinCells_Tip".Translate());
-                SpotCropMinCells = Mathf.RoundToInt(list.Slider(SpotCropMinCells, 1f, 100f));
-            }
-            if (AbilityAISpots.Uses(AbilityAISpotKind.Trees))
-            {
-                list.Label("AAI_SpotTreeMinCells".Translate(SpotTreeMinCells), -1f, "AAI_SpotTreeMinCells_Tip".Translate());
-                SpotTreeMinCells = Mathf.RoundToInt(list.Slider(SpotTreeMinCells, 1f, 40f));
-            }
-            Hint(list, "AAI_Spot_Desc");
-        }
-
-        private static void DoSkip(Listing_Standard list)
-        {
-            list.CheckboxLabeled("AAI_SkipRepel".Translate(), ref SkipRepel, "AAI_SkipRepel_Tip".Translate());
-            list.CheckboxLabeled("AAI_SkipRescue".Translate(), ref SkipRescue, "AAI_SkipRescue_Tip".Translate());
-            list.CheckboxLabeled("AAI_SkipEscape".Translate(), ref SkipEscape, "AAI_SkipEscape_Tip".Translate());
-        }
-
-        private static void DoBarriers(Listing_Standard list)
-        {
-            list.Label("AAI_BarrierMinShooters".Translate(BarrierMinShooters), -1f, "AAI_BarrierMinShooters_Tip".Translate());
-            BarrierMinShooters = Mathf.RoundToInt(list.Slider(BarrierMinShooters, 1f, 10f));
-            list.Label("AAI_BarrierDropFraction".Translate(Mathf.RoundToInt(BarrierDropFraction * 100f)), -1f, "AAI_BarrierDropFraction_Tip".Translate());
-            BarrierDropFraction = Mathf.Round(list.Slider(BarrierDropFraction, 0.1f, 1f) * 20f) / 20f;
-            list.Label("AAI_BarrierDropSeconds".Translate((BarrierDropTicks / 60f).ToString("0.#")), -1f, "AAI_BarrierDropSeconds_Tip".Translate());
-            BarrierDropTicks = Mathf.RoundToInt(list.Slider(BarrierDropTicks, 0f, 600f) / 30f) * 30;
-            Hint(list, "AAI_Barrier_Desc");
-        }
-
-        private static void DoGroupLink(Listing_Standard list)
-        {
-            list.Label("AAI_GroupLinkMinTargets".Translate(GroupLinkMinTargets), -1f, "AAI_GroupLinkMinTargets_Tip".Translate());
-            GroupLinkMinTargets = Mathf.RoundToInt(list.Slider(GroupLinkMinTargets, 2f, 10f));
-            list.CheckboxLabeled("AAI_GroupLinkKeep".Translate(), ref GroupLinkKeep, "AAI_GroupLinkKeep_Tip".Translate());
-            Hint(list, "AAI_GroupLink_Desc");
-        }
-
-        private static void DoWornGear(Listing_Standard list)
-        {
-            // Only with a Deploy rule on gear (Anomaly's turret pack, modded drone packs)
-            if (!AbilityAIWorker_Deploy.UsedByGear)
-            {
-                Hint(list, "AAI_NothingToSet");
-                return;
-            }
-            Section(list, "AAI_Section_Deploy");
-            list.Label("AAI_MaxDeployedNear".Translate(MaxDeployedNear), -1f, "AAI_MaxDeployedNear_Tip".Translate());
-            MaxDeployedNear = Mathf.RoundToInt(list.Slider(MaxDeployedNear, 1f, 6f));
-        }
-
-        private static void DoSummons(Listing_Standard list)
-        {
-            list.Label("AAI_MaxSummonedNear".Translate(MaxSummonedNear), -1f, "AAI_MaxSummonedNear_Tip".Translate());
-            MaxSummonedNear = Mathf.RoundToInt(list.Slider(MaxSummonedNear, 1f, 10f));
-        }
-
-        // A section per other mod, each only while that mod is loaded
-        private static void DoCompatibility(Listing_Standard list)
-        {
-            if (AbilityAICombatAI.Loaded)
-            {
-                Section(list, "AAI_Section_Cai");
-                list.CheckboxLabeled("AAI_CaiHoldNpcs".Translate(), ref CaiHoldNpcs, "AAI_CaiHoldNpcs_Tip".Translate());
-                if (AbilityAICombatAI.SeesAutoControl)
-                    list.CheckboxLabeled("AAI_CaiHoldColonists".Translate(), ref CaiHoldColonists, "AAI_CaiHoldColonists_Tip".Translate());
-                Hint(list, "AAI_Cai_Desc");
-            }
-            if (AbilityAIPerspectiveShift.Loaded)
-            {
-                Section(list, "AAI_Section_PerspectiveShift");
-                list.CheckboxLabeled("AAI_PerspectiveShiftOff".Translate(), ref PerspectiveShiftOff, "AAI_PerspectiveShiftOff_Tip".Translate());
-            }
-            if (AbilityAISearchAndDestroy.Loaded)
-            {
-                Section(list, "AAI_Section_SearchAndDestroy");
-                list.CheckboxLabeled("AAI_SearchAndDestroyCasts".Translate(), ref SearchAndDestroyCasts, "AAI_SearchAndDestroyCasts_Tip".Translate());
-            }
-            if (VpeSpawnerPatchApplied)
-            {
-                Section(list, "AAI_Section_Vpe");
-                list.CheckboxLabeled("AAI_VpeQuietSpawners".Translate(), ref VpeQuietSpawners, "AAI_VpeQuietSpawners_Tip".Translate());
-            }
-            if (BetterAutocastActive)
-            {
-                bool before = BetterAutocastOwns;
-                Section(list, "AAI_AutocastOwner", "AAI_AutocastOwner_Tip");
-                In(list);
-                if (list.RadioButton("AAI_AutocastOwner_AbilityAI".Translate(), !BetterAutocastOwns, 0f,
-                    "AAI_AutocastOwner_AbilityAI_Tip".Translate()))
-                    BetterAutocastOwns = false;
-                if (list.RadioButton("AAI_AutocastOwner_BetterAutocast".Translate(), BetterAutocastOwns, 0f,
-                    "AAI_AutocastOwner_BetterAutocast_Tip".Translate()))
-                    BetterAutocastOwns = true;
-                Out(list);
-                if (before != BetterAutocastOwns) AbilityAIAutocast.NotifyOwnerChanged();
-            }
-        }
-
-        private static void DoDebug(Listing_Standard list)
-        {
-            bool wasLogging = DebugLog;
-            list.CheckboxLabeled("AAI_DebugLog".Translate(), ref DebugLog, "AAI_DebugLog_Tip".Translate());
-            // Inside the scroll view: a throwing handler would leave it unclosed and break the window's layout
-            if (DebugLog && !wasLogging)
-            {
-                try { DebugLogSwitchedOn?.Invoke(); }
-                catch (Exception e) { Log.Error($"[Ability AI] Switching on the dev log's extras failed: {e}"); }
-            }
         }
     }
 }

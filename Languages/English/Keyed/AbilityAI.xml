@@ -51,8 +51,7 @@
   <AAI_Page_Debug_Desc>For checking what the AI decides. Shown in dev mode only.</AAI_Page_Debug_Desc>
   <AAI_Section_PerspectiveShift>Perspective Shift</AAI_Section_PerspectiveShift>
   <AAI_Section_SearchAndDestroy>Search and Destroy</AAI_Section_SearchAndDestroy>
-  <AAI_Enabled_Desc>The box beside General turns the whole mod off: nobody uses abilities through it, and vanilla's or their own mod's casting takes over.</AAI_Enabled_Desc>
-  <AAI_Enabled_Tip>Raiders, visitors, animals and mechs decide for themselves when to use abilities that are set up for this mod, and your own pawns use the abilities you set to autocast. Off: nobody does, and abilities fall back to whatever casting vanilla or their own mod gives them.</AAI_Enabled_Tip>
+  <AAI_Enabled_Desc>Raiders, visitors, animals and mechs decide for themselves when to use abilities that are set up for this mod, and your own pawns use the abilities you set to autocast. The box beside General turns the whole mod off: nobody uses abilities through it, and vanilla's or their own mod's casting takes over.</AAI_Enabled_Desc>
   <AAI_Who>Who uses abilities</AAI_Who>
   <AAI_What>What they use</AAI_What>
   <AAI_Section_Breaks>Pawns in a break</AAI_Section_Breaks>

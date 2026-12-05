@@ -280,7 +280,6 @@ namespace AbilityAI
         // General's description is the mod-wide switch's; the rows' tooltips are the long form
         private static string PageDesc(Page page) => (page == Page.General ? "AAI_Enabled_Desc" : "AAI_Page_" + page + "_Desc").Translate();
 
-        public static string PageTip(Page page) => page == Page.General ? "AAI_Enabled_Tip".Translate().ToString() : PageDesc(page);
 
         public static string PageKey(Page page) => page.ToString();
 
@@ -298,7 +297,8 @@ namespace AbilityAI
         }
 
         private const float IndentWidth = 24f;
-        private const float TipIndent = 18f;
+        private const float DescIndent = 18f;
+        private const float DescGap = 8f;
         private static readonly Color LockedVeil = new Color(0.1f, 0.1f, 0.1f, 0.55f);
         // A setting the search doesn't match is dimmed but still works
         private const float SearchDimAlpha = 0.45f;
@@ -631,115 +631,116 @@ namespace AbilityAI
             }
         }
 
-        // Each helper below records its setting and returns while the search indexes, and otherwise draws it: gold
-        // words and a gold bar when it matches, dimmed when the search is on and it doesn't. Most explanations here
-        // are tooltips, so a match shows its tooltip under it: otherwise a word found only there would leave a bar on
-        // a row with nothing gold in it.
+        // Each helper below records its setting and returns while the search indexes, and otherwise draws it with its
+        // explanation under it: gold words and a gold bar when it matches, dimmed when the search is on and it doesn't.
 
         private static Color Ink(bool dim) => dim ? new Color(1f, 1f, 1f, SearchDimAlpha) : Color.white;
 
-        // tipKey null: the key's _Tip; "": no tooltip. The tooltip key also names the setting when given, since two
-        // pages share the GatherWait label
-        private static string TipOf(string key, string tipKey) =>
-            tipKey == "" ? null : (tipKey ?? key + "_Tip").Translate().ToString();
+        // descKey null: the key's _Tip; "": no explanation. The explanation's key also names the setting when given,
+        // since two pages share the GatherWait label
+        private static string DescOf(string key, string descKey) =>
+            descKey == "" ? null : (descKey ?? key + "_Tip").Translate().ToString();
 
-        private static void Check(Listing_Standard list, string key, ref bool value, string tipKey = null)
+        private static void Check(Listing_Standard list, string key, ref bool value, string descKey = null)
         {
-            string label = key.Translate(), tip = TipOf(key, tipKey), id = tipKey.NullOrEmpty() ? key : tipKey;
+            string label = key.Translate(), desc = DescOf(key, descKey), id = descKey.NullOrEmpty() ? key : descKey;
             if (Search.Indexing)
             {
-                Search.Add(id, label + " " + tip);
+                Search.Add(id, label + " " + desc);
                 return;
             }
-            bool hit = Search.Hit(id);
+            bool hit = Search.Hit(id), dim = Search.Dims(id);
             float top = list.CurHeight;
-            GUI.color = Ink(Search.Dims(id));
-            list.CheckboxLabeled(hit ? Search.Mark(label) : label, ref value, tip);
+            GUI.color = Ink(dim);
+            list.CheckboxLabeled(hit ? Search.Mark(label) : label, ref value);
             GUI.color = Color.white;
-            if (hit) MarkHit(list, tip, top);
+            Desc(list, desc, DescIndent, hit, dim);
+            if (hit) MarkSetting(list, top);
         }
 
         // label: the line above the slider, with its value in it. Returns the slider's raw value for the caller to
         // round, and the value unchanged while indexing
-        private static float Slider(Listing_Standard list, string key, string label, float value, float min, float max, string tipKey = null)
+        private static float Slider(Listing_Standard list, string key, string label, float value, float min, float max, string descKey = null)
         {
-            string tip = TipOf(key, tipKey);
+            string desc = DescOf(key, descKey);
             if (Search.Indexing)
             {
-                Search.Add(key, label + " " + tip);
+                Search.Add(key, label + " " + desc);
                 return value;
             }
             bool hit = Search.Hit(key), dim = Search.Dims(key);
             float top = list.CurHeight;
             GUI.color = Ink(dim);
-            list.Label(hit ? Search.Mark(label) : label, -1f, tip == null ? (TipSignal?)null : new TipSignal(tip));
+            list.Label(hit ? Search.Mark(label) : label);
             GUI.color = Color.white;
             Rect rail = list.GetRect(22f);
             float moved = Widgets.HorizontalSlider(rail, value, min, max);
             // The slider sets its own colours, hence a veil drawn over it
             if (dim) Widgets.DrawBoxSolid(rail, SearchVeil);
             list.Gap(list.verticalSpacing);
-            if (hit) MarkHit(list, tip, top);
+            Desc(list, desc, 0f, hit, dim);
+            if (hit) MarkSetting(list, top);
             return moved;
         }
 
         private static bool Radio(Listing_Standard list, string key, bool active)
         {
-            string label = key.Translate(), tip = TipOf(key, null);
+            string label = key.Translate(), desc = DescOf(key, null);
             if (Search.Indexing)
             {
-                Search.Add(key, label + " " + tip);
+                Search.Add(key, label + " " + desc);
                 return false;
             }
-            bool hit = Search.Hit(key);
+            bool hit = Search.Hit(key), dim = Search.Dims(key);
             float top = list.CurHeight;
-            GUI.color = Ink(Search.Dims(key));
-            bool clicked = list.RadioButton(hit ? Search.Mark(label) : label, active, 0f, tip);
+            GUI.color = Ink(dim);
+            bool clicked = list.RadioButton(hit ? Search.Mark(label) : label, active);
             GUI.color = Color.white;
-            if (hit) MarkHit(list, tip, top);
+            Desc(list, desc, DescIndent, hit, dim);
+            if (hit) MarkSetting(list, top);
             return clicked;
         }
 
         private static bool Button(Listing_Standard list, string key, string label)
         {
-            string tip = TipOf(key, null);
+            string desc = DescOf(key, null);
             if (Search.Indexing)
             {
-                Search.Add(key, label + " " + tip);
+                Search.Add(key, label + " " + desc);
                 return false;
             }
-            bool hit = Search.Hit(key);
+            bool hit = Search.Hit(key), dim = Search.Dims(key);
             float top = list.CurHeight;
             Rect rect = list.GetRect(30f);
             rect.width = Mathf.Min(rect.width, 320f);
-            GUI.color = Ink(Search.Dims(key));
+            GUI.color = Ink(dim);
             bool clicked = Widgets.ButtonText(rect, hit ? Search.Mark(label) : label);
             GUI.color = Color.white;
-            TooltipHandler.TipRegion(rect, tip);
             list.Gap(list.verticalSpacing);
-            if (hit) MarkHit(list, tip, top);
+            Desc(list, desc, 0f, hit, dim);
+            if (hit) MarkSetting(list, top);
             return clicked;
         }
 
         // A section's title counts toward each of its settings in the search, so "raider radius" finds a radius under a
-        // section about raiders
-        private static void Section(Listing_Standard list, string key, string tipKey = null)
+        // section about raiders. Its explanation, when it has one, is searched like a setting of its own
+        private static void Section(Listing_Standard list, string key, string descKey = null)
         {
             string text = key.Translate();
             if (Search.Indexing)
             {
                 Search.Section(key, text);
+                if (descKey != null) Search.Add(descKey, descKey.Translate());
                 return;
             }
             list.Gap(10f);
             GUI.color = Ink(Search.SectionDims(key));
-            string label = (Search.SectionHit(key) ? Search.Mark(text) : text).Colorize(ColoredText.TipSectionTitleColor);
-            if (tipKey == null) list.Label(label);
-            else list.Label(label, -1f, new TipSignal(tipKey.Translate()));
+            list.Label((Search.SectionHit(key) ? Search.Mark(text) : text).Colorize(ColoredText.TipSectionTitleColor));
             GUI.color = Color.white;
+            if (descKey != null) Hint(list, descKey);
         }
 
-        // Explanations shown on the page: found by the search like a setting
+        // Explanations of a whole page or section: found by the search like a setting
         private static void Hint(Listing_Standard list, string key)
         {
             string text = key.Translate();
@@ -750,19 +751,26 @@ namespace AbilityAI
             }
             bool hit = Search.Hit(key);
             float top = list.CurHeight;
-            Tiny(list, hit ? Search.Mark(text) : text, 0f, Search.Dims(key));
-            if (hit) MarkHit(list, null, top);
+            Desc(list, text, 0f, hit, Search.Dims(key));
+            if (hit) MarkSetting(list, top);
         }
 
         private static void Note(Listing_Standard list, string text)
         {
-            if (!Search.Indexing) Tiny(list, text, 0f, false);
+            if (!Search.Indexing) Desc(list, text, 0f, false, false);
         }
 
-        private static void Tiny(Listing_Standard list, string text, float indent, bool dim)
+        // Ends with a gap that belongs to the space between settings, which MarkSetting leaves out of the bar
+        private static void Desc(Listing_Standard list, string text, float indent, bool hit, bool dim)
         {
+            if (text.NullOrEmpty())
+            {
+                list.Gap(DescGap);
+                return;
+            }
+            if (hit) text = Search.Mark(text);
             Text.Font = GameFont.Tiny;
-            var ink = ColoredText.SubtleGrayColor;
+            var ink = Color.gray;
             if (dim) ink.a *= SearchDimAlpha;
             GUI.color = ink;
             float width = list.ColumnWidth - indent;
@@ -770,18 +778,11 @@ namespace AbilityAI
             Widgets.Label(new Rect(rect.x + indent, rect.y, width, rect.height), text);
             GUI.color = Color.white;
             Text.Font = GameFont.Small;
-            list.Gap(list.verticalSpacing);
+            list.Gap(DescGap);
         }
 
-        private static void MarkHit(Listing_Standard list, string tip, float top)
-        {
-            if (!tip.NullOrEmpty())
-            {
-                Tiny(list, Search.Mark(tip), TipIndent, false);
-                list.Gap(4f);
-            }
-            Search.MarkRect(new Rect(0f, top - 2f, list.ColumnWidth, list.CurHeight - top + 2f));
-        }
+        private static void MarkSetting(Listing_Standard list, float top) =>
+            Search.MarkRect(new Rect(0f, top - 3f, list.ColumnWidth, list.CurHeight - DescGap - top + 6f));
 
         private static void Gap(Listing_Standard list, float height = 12f)
         {

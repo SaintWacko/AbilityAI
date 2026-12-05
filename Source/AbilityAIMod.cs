@@ -136,8 +136,8 @@ namespace AbilityAI
                 }
                 bool blocked = why != null;
                 bool box = on && !blocked;
-                string tip = AbilityAISettings.PageTip(p);
-                if (blocked) tip = why.Colorize(ColorLibrary.RedReadable) + "\n\n" + tip;
+                // The page itself says what it is for; a row only explains a box that can't be clicked
+                string tip = blocked ? why.Colorize(ColorLibrary.RedReadable) : null;
                 if (Row(side, ref y, AbilityAISettings.Depth(p), AbilityAISettings.PageLabel(p), AbilityAISettings.PageKey(p), page == p,
                         hasBox, ref box, blocked, hasBox && !box, tip))
                     Open(p);

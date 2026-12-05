@@ -3119,6 +3119,9 @@ namespace AbilityAI
         public static bool BreakCasting;
         public static bool UndraftedAutocast = true;
         public static bool ShowMarker = true;
+        /// <summary>The mode an ability gets the first time one of the player's pawns has it (AbilityAIAutocast.NoteNew).
+        /// Full falls back to Stationary where the menu wouldn't offer it.</summary>
+        public static AbilityAIAutocastMode StartMode = AbilityAIAutocastMode.Off;
         public static bool ReturnToCover;
         /// <summary>A drafted pawn on a melee attack order may cast its gap-close movement abilities at that target.</summary>
         public static bool ChargeGapClose = true;
@@ -3291,6 +3294,7 @@ namespace AbilityAI
             AbilityAIBlockedJobs.ExposeData();
             Scribe_Values.Look(ref ShowMarker, "abilityAI_showMarker", true);
             Scribe_Values.Look(ref ReturnToCover, "abilityAI_returnToCover", false);
+            Scribe_Values.Look(ref StartMode, "abilityAI_startMode", AbilityAIAutocastMode.Off);
             Scribe_Values.Look(ref ChargeGapClose, "abilityAI_chargeGapClose", true);
             Scribe_Values.Look(ref PerspectiveShiftOff, "abilityAI_perspectiveShiftOff", true);
             Scribe_Values.Look(ref SearchAndDestroyCasts, "abilityAI_searchAndDestroyCasts", true);
@@ -3403,6 +3407,12 @@ namespace AbilityAI
                 catch (Exception e) { Log.ErrorOnce($"[Ability AI] barrier check threw for {___pawn.def.defName}: {e}", ___pawn.def.shortHash ^ 0x5B31); }
             }
             if (!AbilityAISettings.Enabled) return;
+            // Before the hostility check below returns: a colonist answering a threat still gets its new abilities' mode
+            if (___pawn != null)
+            {
+                try { AbilityAIAutocast.NoteNew(___pawn); }
+                catch (Exception e) { Log.ErrorOnce($"[Ability AI] start mode check threw for {___pawn.def.defName}: {e}", ___pawn.def.shortHash ^ 0x3D72); }
+            }
             if (AbilityAIDriver.WarmupChecks > 0 && ___pawn != null)
             {
                 try { AbilityAIDriver.CheckWarmup(___pawn); }

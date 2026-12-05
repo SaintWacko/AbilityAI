@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using RimWorld;
 using RimWorld.Planet;
@@ -65,6 +66,20 @@ namespace AbilityAI
             }
         }
 
+        // The defs a pawn has had, so StartMode is given once per pawn and def and a mode the player later set to Off
+        // (which isn't stored) stays off. Saved as "database type:defName"
+        private class KnownEntry : IExposable
+        {
+            public Pawn pawn;
+            public List<string> defs;
+
+            public void ExposeData()
+            {
+                Scribe_References.Look(ref pawn, "pawn");
+                Scribe_Collections.Look(ref defs, "defs", LookMode.Value);
+            }
+        }
+
         // A pawn's autocast limits; only pawns whose limits differ from the defaults are stored. Resource floors by
         // defName: the shipped resource defs always load, so a floor for one whose mod was removed is kept and saved
         // again, and comes back with the mod; a defName no longer in the game is dropped
@@ -111,6 +126,11 @@ namespace AbilityAI
         // Keyed by Def so another ability system's defs can share it; only AbilityDef entries are saved here
         private readonly Dictionary<Pawn, Dictionary<Def, AbilityAIAutocastMode>> modes = new Dictionary<Pawn, Dictionary<Def, AbilityAIAutocastMode>>();
         private readonly Dictionary<Pawn, Limits> limits = new Dictionary<Pawn, Limits>();
+        private readonly Dictionary<Pawn, HashSet<Def>> known = new Dictionary<Pawn, HashSet<Def>>();
+        // A save from before known defs were kept: on the first tick every ability the player's pawns hold counts as
+        // known, so the start mode doesn't land on abilities they had before it existed
+        private bool seedKnown;
+        private List<KnownEntry> savedKnown;
         private List<Entry> saved;
         private List<OtherEntry> savedOther;
         private List<LimitsEntry> savedLimits;
@@ -184,6 +204,8 @@ namespace AbilityAI
             var inst = Instance ?? Find.World?.GetComponent<AbilityAIAutocast>();
             if (inst == null || pawn == null || def == null) return;
             Version++;
+            // A choice made before the pawn's next scan isn't replaced by the start mode
+            inst.MarkKnown(pawn, def);
             if (mode == AbilityAIAutocastMode.Off)
             {
                 if (inst.modes.TryGetValue(pawn, out var byDef))
@@ -195,6 +217,65 @@ namespace AbilityAI
             }
             if (!inst.modes.TryGetValue(pawn, out var d)) inst.modes[pawn] = d = new Dictionary<Def, AbilityAIAutocastMode>();
             d[def] = mode;
+        }
+
+        private bool MarkKnown(Pawn pawn, Def def)
+        {
+            if (!known.TryGetValue(pawn, out var defs)) known[pawn] = defs = new HashSet<Def>();
+            return defs.Add(def);
+        }
+
+        private sealed class ScanState { public int next; }
+
+        private static readonly ConditionalWeakTable<Pawn, ScanState> scans = new ConditionalWeakTable<Pawn, ScanState>();
+        private static readonly ConditionalWeakTable<Pawn, ScanState>.CreateValueCallback MakeScan = _ => new ScanState();
+        private static readonly List<AIAbility> scanBuffer = new List<AIAbility>();
+        // A new ability waits at most this long for its start mode; the driver's own interval is 30 ticks drafted
+        private const int ScanIntervalTicks = 120;
+
+        /// <summary>Gives StartMode to abilities the player's pawn has not had before. Called from the constant think
+        /// tree postfix for every pawn; anyone not the player's leaves at the faction check, the player's pawns at a
+        /// tick compare between scans.</summary>
+        internal static void NoteNew(Pawn pawn)
+        {
+            if (pawn.Faction == null || !pawn.Faction.IsPlayer || !AbilityAISettings.PlayerAutocast) return;
+            var inst = Instance;
+            // Before the first tick an old save's abilities aren't seeded yet
+            if (inst == null || !inst.ready) return;
+            int tick = Find.TickManager.TicksGame;
+            var scan = scans.GetValue(pawn, MakeScan);
+            if (tick < scan.next) return;
+            scan.next = tick + ScanIntervalTicks;
+            if (!AIAbilitySources.AnyWithExtension(pawn)) return;
+            scanBuffer.Clear();
+            AIAbilitySources.Collect(pawn, scanBuffer);
+            for (int i = 0; i < scanBuffer.Count; i++)
+            {
+                var a = scanBuffer[i];
+                Def def = a.Def;
+                if (def == null || inst.known.TryGetValue(pawn, out var defs) && defs.Contains(def)) continue;
+                // One not offered now (a hook's veto, an animal without undrafted autocast) stays new until it is
+                if (!Offers(a, true)) continue;
+                inst.MarkKnown(pawn, def);
+                var mode = AbilityAISettings.StartMode;
+                // As the menu: Full only where it would be offered
+                if (mode == AbilityAIAutocastMode.Full && (pawn.drafter == null || !CanApproach(def))) mode = AbilityAIAutocastMode.Stationary;
+                if (mode != AbilityAIAutocastMode.Off && ModeFor(pawn, def) == AbilityAIAutocastMode.Off) SetMode(pawn, def, mode);
+            }
+            scanBuffer.Clear();
+        }
+
+        private void SeedKnown()
+        {
+            var pawns = PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction;
+            for (int i = 0; i < pawns.Count; i++)
+            {
+                scanBuffer.Clear();
+                AIAbilitySources.Collect(pawns[i], scanBuffer);
+                for (int j = 0; j < scanBuffer.Count; j++)
+                    if (scanBuffer[j].Def is Def def) MarkKnown(pawns[i], def);
+            }
+            scanBuffer.Clear();
         }
 
         /// <summary>The pawn's psycast autocast limits, or false when it has none (the defaults).</summary>
@@ -289,6 +370,12 @@ namespace AbilityAI
             if (!readyPending) return;
             readyPending = false;
             ready = true;
+            if (seedKnown)
+            {
+                seedKnown = false;
+                try { SeedKnown(); }
+                catch (Exception e) { Log.Error($"[Ability AI] Noting the abilities your pawns already have threw: {e}"); }
+            }
             // Without the bridge (Better Autocasting removed, or VPE) Ability AI owns everything, so a later return of
             // Better Autocasting is a switch to carry over
             if (!AbilityAISettings.BetterAutocastActive) betterAutocastOwned = false;
@@ -333,6 +420,15 @@ namespace AbilityAI
             }
             if (Scribe.mode == LoadSaveMode.Saving)
             {
+                savedKnown = new List<KnownEntry>();
+                foreach (var kv in known)
+                {
+                    if (kv.Key == null || kv.Key.Discarded) continue;
+                    var entry = new KnownEntry { pawn = kv.Key, defs = new List<string>() };
+                    foreach (Def def in kv.Value)
+                        if (DatabaseType(def) is Type db) entry.defs.Add(db.FullName + ":" + def.defName);
+                    if (entry.defs.Count > 0) savedKnown.Add(entry);
+                }
                 savedLimits = new List<LimitsEntry>();
                 foreach (var kv in limits)
                     if (kv.Key != null && !kv.Key.Discarded)
@@ -349,9 +445,25 @@ namespace AbilityAI
             Scribe_Collections.Look(ref saved, "abilityAutocast", LookMode.Deep);
             Scribe_Collections.Look(ref savedOther, "otherAutocast", LookMode.Deep);
             Scribe_Collections.Look(ref savedLimits, "psycastLimits", LookMode.Deep);
+            Scribe_Collections.Look(ref savedKnown, "knownAbilities", LookMode.Deep);
             Scribe_Values.Look(ref betterAutocastOwned, "betterAutocastOwned", false);
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
+                known.Clear();
+                seedKnown = savedKnown == null;
+                if (savedKnown != null)
+                    foreach (var e in savedKnown)
+                    {
+                        if (e?.pawn == null || e.defs == null) continue;
+                        foreach (string s in e.defs)
+                        {
+                            int colon = s?.IndexOf(':') ?? -1;
+                            if (colon <= 0) continue;
+                            Type type = GenTypes.GetTypeInAnyAssembly(s.Substring(0, colon));
+                            if (type == null || !typeof(Def).IsAssignableFrom(type)) continue;
+                            if (GenDefDatabase.GetDefSilentFail(type, s.Substring(colon + 1), false) is Def def) MarkKnown(e.pawn, def);
+                        }
+                    }
                 modes.Clear();
                 if (saved != null)
                     foreach (var e in saved)
@@ -386,6 +498,7 @@ namespace AbilityAI
                 saved = null;
                 savedOther = null;
                 savedLimits = null;
+                savedKnown = null;
             }
         }
 

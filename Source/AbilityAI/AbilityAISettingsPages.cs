@@ -206,6 +206,7 @@ namespace AbilityAI
                 case Page.YourPawns:
                     ShowMarker = ChargeGapClose = GatherWaitPlayer = true;
                     ReturnToCover = false;
+                    StartMode = AbilityAIAutocastMode.Off;
                     break;
                 case Page.Undrafted:
                     UndraftedIntervalTicks = DefaultUndraftedIntervalTicks;
@@ -422,6 +423,13 @@ namespace AbilityAI
 
         private static void DoYourPawns(Listing_Standard list)
         {
+            Section(list, "AAI_StartMode", "AAI_StartMode_Tip");
+            In(list);
+            if (Radio(list, "AAI_StartMode_Off", StartMode == AbilityAIAutocastMode.Off)) StartMode = AbilityAIAutocastMode.Off;
+            if (Radio(list, "AAI_StartMode_Stationary", StartMode == AbilityAIAutocastMode.Stationary)) StartMode = AbilityAIAutocastMode.Stationary;
+            if (Radio(list, "AAI_StartMode_Full", StartMode == AbilityAIAutocastMode.Full)) StartMode = AbilityAIAutocastMode.Full;
+            Out(list);
+            Gap(list);
             Check(list, "AAI_ShowMarker", ref ShowMarker);
             Check(list, "AAI_ChargeGapClose", ref ChargeGapClose);
             if (AbilityAIGather.Any)

@@ -104,6 +104,14 @@
   <AAI_GatherWaitNpcs_Tip>Other factions' pawns hold an area attack cast at a fixed spot, such as a Vanilla Psycasts Expanded Runesmith Invoke at a runecircle, while more enemies are walking into it: for at most 5 seconds, while more will be inside within 3 seconds than when the cast would land.</AAI_GatherWaitNpcs_Tip>
   <AAI_ChargeGapClose>Use abilities to close with the target of a melee attack order</AAI_ChargeGapClose>
   <AAI_ChargeGapClose_Tip>When you order a drafted pawn to attack someone in melee, it may use a movement ability set to autocast (such as Vanilla Psycasts Expanded's Power Leap, Shadowskip and Ghostwalk) to close the distance, then carries on with the attack. Only while the target is further away than the ability's minimum, and only movement abilities: nothing else is cast during the charge, and the pawn never uses one to run away from the fight you ordered.</AAI_ChargeGapClose_Tip>
+  <AAI_StartMode>New abilities start as:</AAI_StartMode>
+  <AAI_StartMode_Tip>The autocast setting an ability gets the first time one of your pawns has it: starting colonists, new recruits, and abilities learned, granted or put on later. Abilities your pawns already have keep their setting.</AAI_StartMode_Tip>
+  <AAI_StartMode_Off>Don't autocast</AAI_StartMode_Off>
+  <AAI_StartMode_Off_Tip>Nothing autocasts until you set it from the ability's right-click menu.</AAI_StartMode_Off_Tip>
+  <AAI_StartMode_Stationary>Stationary Autocast</AAI_StartMode_Stationary>
+  <AAI_StartMode_Stationary_Tip>Cast when it is useful, without moving to do it.</AAI_StartMode_Stationary_Tip>
+  <AAI_StartMode_Full>Full Autocast</AAI_StartMode_Full>
+  <AAI_StartMode_Full_Tip>Also walk into range, then go back. Abilities that never walk into range, and pawns that can't be drafted, start on plain autocast instead.</AAI_StartMode_Full_Tip>
   <AAI_ShowMarker>Mark abilities that can autocast</AAI_ShowMarker>
   <AAI_ShowMarker_Tip>Draws a small grey ring on the button of every ability your pawn could autocast but isn't set to.</AAI_ShowMarker_Tip>
   <AAI_Autocast_Hint>Right-click to set autocast (now: {0}).</AAI_Autocast_Hint>

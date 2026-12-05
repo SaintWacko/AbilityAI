@@ -129,7 +129,7 @@ namespace AbilityAI
         private readonly Dictionary<Pawn, HashSet<Def>> known = new Dictionary<Pawn, HashSet<Def>>();
         // A save from before known defs were kept: on the first tick every ability the player's pawns hold counts as
         // known, so the start mode doesn't land on abilities they had before it existed
-        private bool seedKnown;
+        private bool seedKnown, loadedFromSave;
         private List<KnownEntry> savedKnown;
         private List<Entry> saved;
         private List<OtherEntry> savedOther;
@@ -363,6 +363,9 @@ namespace AbilityAI
         {
             base.FinalizeInit(fromLoad);
             readyPending = true;
+            // A save from before this mod was added makes this component without loading it: its pawns' abilities are
+            // as old as an old save's
+            if (fromLoad && !loadedFromSave) seedKnown = true;
         }
 
         public override void WorldComponentTick()
@@ -450,6 +453,7 @@ namespace AbilityAI
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 known.Clear();
+                loadedFromSave = true;
                 seedKnown = savedKnown == null;
                 if (savedKnown != null)
                     foreach (var e in savedKnown)

@@ -277,9 +277,8 @@ namespace AbilityAI
 
         public static string PageLabel(Page page) => ("AAI_Page_" + page).Translate();
 
-        // General's description is the mod-wide switch's; the rows' tooltips are the long form
+        // General's description is the mod-wide switch's
         private static string PageDesc(Page page) => (page == Page.General ? "AAI_Enabled_Desc" : "AAI_Page_" + page + "_Desc").Translate();
-
 
         public static string PageKey(Page page) => page.ToString();
 
@@ -386,7 +385,6 @@ namespace AbilityAI
             Hint(list, "AAI_Who_Desc");
             Section(list, "AAI_What");
             Check(list, "AAI_Unclaimed", ref Unclaimed);
-            Hint(list, "AAI_Unclaimed_Desc");
             Check(list, "AAI_Approach", ref Approach);
             Check(list, "AAI_NpcWalkInCombat", ref NpcWalkInCombat);
             NpcIdleIntervalTicks = Mathf.RoundToInt(Slider(list, "AAI_NpcIdleInterval",

@@ -65,8 +65,7 @@
   <AAI_Mechs_Tip>Other factions' mechanoids. Yours use the abilities you set to autocast.</AAI_Mechs_Tip>
   <AAI_Who_Desc>Your own colonists, slaves, ghouls and mechs only use abilities you set to autocast. Prisoners never use any.</AAI_Who_Desc>
   <AAI_Unclaimed>Also use abilities no mod claims</AAI_Unclaimed>
-  <AAI_Unclaimed_Desc>Such as a raider psycaster's own psycasts. Rules marked off for NPCs stay off.</AAI_Unclaimed_Desc>
-  <AAI_Unclaimed_Tip>Mods built on Ability AI (such as Entad Framework and Bastle Framework) claim the abilities their own gear and traits give. With this on, a pawn also uses any other ability that is set up for this mod, such as a raider psycaster's own psycasts (most combat psycasts from Royalty and Vanilla Psycasts Expanded are). Off: only claimed abilities.</AAI_Unclaimed_Tip>
+  <AAI_Unclaimed_Tip>Mods built on Ability AI (such as Entad Framework and Bastle Framework) claim the abilities their own gear and traits give. With this on, a pawn also uses any other ability that is set up for this mod, such as a raider psycaster's own psycasts (most combat psycasts from Royalty and Vanilla Psycasts Expanded are). Rules marked off for NPCs stay off. Off: only claimed abilities.</AAI_Unclaimed_Tip>
   <AAI_Approach>Walk into range to use an ability</AAI_Approach>
   <AAI_NpcWalkInCombat>Count walking at an enemy as fighting</AAI_NpcWalkInCombat>
   <AAI_NpcWalkInCombat_Tip>A raider, mech or other non-player pawn walking straight at one of its enemies, as an assault raid does on its way in, counts as in a fight. Its combat rules then work on the way in, so a psycaster puts its buffs on before the shooting starts, as your drafted pawns do. With this off, it only counts once it has picked a target in sight, been hit or attacked, and buffs after the fight has begun.</AAI_NpcWalkInCombat_Tip>

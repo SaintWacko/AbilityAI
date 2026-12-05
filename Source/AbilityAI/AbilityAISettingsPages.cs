@@ -672,7 +672,7 @@ namespace AbilityAI
             bool hit = Search.Hit(key), dim = Search.Dims(key);
             float top = list.CurHeight;
             GUI.color = Ink(dim);
-            list.Label(hit ? Search.Mark(label) : label, -1f, tip);
+            list.Label(hit ? Search.Mark(label) : label, -1f, tip == null ? (TipSignal?)null : new TipSignal(tip));
             GUI.color = Color.white;
             Rect rail = list.GetRect(22f);
             float moved = Widgets.HorizontalSlider(rail, value, min, max);

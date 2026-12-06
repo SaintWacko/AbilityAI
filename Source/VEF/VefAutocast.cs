@@ -41,8 +41,8 @@ namespace AbilityAI.Vef
         internal static bool Convert(VefAbility ability)
         {
             if (!ability.autoCast || ability.pawn == null || !ability.pawn.IsColonist) return false;
-            // Before the first tick ConvertAll hasn't run, and the Better Autocasting bridge's load-time carry (run
-            // from it) has to see the flags as saved; a gizmo drawn on load would otherwise clear them first
+            // Before WorldReady ConvertAll hasn't run, and the Better Autocasting bridge's load-time carry (run from
+            // it) has to see the flags as saved; a gizmo drawn on load would otherwise clear them first
             if (!AbilityAIAutocast.Ready || !Owns(ability)) return false;
             if (AbilityAIAutocast.ModeFor(ability.pawn, ability.def) == AbilityAIAutocastMode.Off)
                 AbilityAIAutocast.SetMode(ability.pawn, ability.def, AbilityAIAutocastMode.Stationary);

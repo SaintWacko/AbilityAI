@@ -137,13 +137,14 @@ namespace AbilityAI
         // A def's runtime type to the type whose DefDatabase holds it (a def with a Class attribute is a subclass)
         private static readonly Dictionary<Type, Type> databaseTypes = new Dictionary<Type, Type>();
 
-        /// <summary>Run once per loaded or new game, on its first tick: a compat assembly converts its system's own
-        /// autocast flags into modes here (VEF's).</summary>
+        /// <summary>Run once per loaded or new game, once it is Playing: on its first tick, or earlier when a gizmo for
+        /// an ability not yet known is drawn. A compat assembly converts its system's own autocast flags into modes here
+        /// (VEF's).</summary>
         internal static event Action WorldReady;
         private bool readyPending, ready;
 
-        /// <summary>This world's first tick has run WorldReady. Before it a compat assembly leaves its system's flags as
-        /// saved, so a WorldReady handler sees them unconverted.</summary>
+        /// <summary>This world has run WorldReady. Before it a compat assembly leaves its system's flags as saved, so a
+        /// WorldReady handler sees them unconverted.</summary>
         internal static bool Ready => Instance?.ready ?? false;
 
         /// <summary>The player switched AbilityAISettings.BetterAutocastOwns. Raised from the settings page, in a game
@@ -271,7 +272,7 @@ namespace AbilityAI
             if (pawn?.Faction == null || !pawn.Faction.IsPlayer) return;
             var inst = Instance;
             if (inst == null) return;
-            // A game loaded paused draws gizmos before its first tick
+            // A new game can draw gizmos before its first tick (a loaded one paused on load gets a single tick first)
             inst.BecomeReady();
             if (inst.ready) inst.Note(pawn, a);
         }

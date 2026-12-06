@@ -49,7 +49,8 @@ namespace AbilityAI
         private static Pawn cachedPawn;
         private static int cachedVersion = -1;
         private static int cachedUntilFrame;
-        // A psylink level or an ability given with the game paused shows the rows on the next frame
+        // A vanilla ability given with the game paused shows the rows on the next frame (other systems' abilities
+        // wait for CacheFrames)
         private static int cachedAbilityCount;
         private static bool showPsycast;
         private static readonly List<AIResourceDef> shownResources = new List<AIResourceDef>();

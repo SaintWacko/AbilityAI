@@ -240,7 +240,10 @@ namespace AbilityAI
         {
             if (pawn.Faction == null || !pawn.Faction.IsPlayer || !AbilityAISettings.PlayerAutocast) return;
             var inst = Instance;
-            if (inst == null || !inst.Seeded) return;
+            if (inst == null) return;
+            // Pawns tick before the world does, so on the first tick this may come before WorldComponentTick
+            inst.BecomeReady();
+            if (!inst.ready) return;
             int tick = Find.TickManager.TicksGame;
             var scan = scans.GetValue(pawn, MakeScan);
             if (tick < scan.next) return;
@@ -251,10 +254,6 @@ namespace AbilityAI
             for (int i = 0; i < scanBuffer.Count; i++) inst.Note(pawn, scanBuffer[i]);
             scanBuffer.Clear();
         }
-
-        // An old save's abilities are seeded on its first tick; until then every one of them would look new. A new
-        // game has nothing to seed, so its gizmos may note abilities given before the first tick
-        private bool Seeded => !seedKnown;
 
         /// <summary>The pawn has had this ability before (or the player set its mode). A dictionary and a set lookup,
         /// for the gizmo patches to ask before NoteShown.</summary>
@@ -271,7 +270,10 @@ namespace AbilityAI
             Pawn pawn = a?.Pawn;
             if (pawn?.Faction == null || !pawn.Faction.IsPlayer) return;
             var inst = Instance;
-            if (inst != null && inst.Seeded) inst.Note(pawn, a);
+            if (inst == null) return;
+            // A game loaded paused draws gizmos before its first tick
+            inst.BecomeReady();
+            if (inst.ready) inst.Note(pawn, a);
         }
 
         private void Note(Pawn pawn, AIAbility a)
@@ -391,9 +393,14 @@ namespace AbilityAI
             if (fromLoad) seedKnown = true;
         }
 
-        public override void WorldComponentTick()
+        public override void WorldComponentTick() => BecomeReady();
+
+        // Seeds an old save's known abilities and runs WorldReady (VEF's flags become modes) before anything gives a
+        // start mode: from the first tick, or from a gizmo drawn before it. Before Playing the maps and their pawns
+        // aren't loaded.
+        private void BecomeReady()
         {
-            if (!readyPending) return;
+            if (!readyPending || Current.ProgramState != ProgramState.Playing) return;
             readyPending = false;
             ready = true;
             if (seedKnown)
@@ -688,7 +695,8 @@ namespace AbilityAI
     }
 
     /// <summary>The right-click menu and the mode badge on ability gizmos. Runs every frame per ability gizmo shown:
-    /// one event-type check, and for abilities with an AI extension one or two dictionary lookups.</summary>
+    /// one event-type check, a known-ability lookup, and for abilities with an AI extension one or two dictionary
+    /// lookups.</summary>
     [HarmonyPatch(typeof(Command_Ability), nameof(Command_Ability.GizmoOnGUI))]
     internal static class Patch_CommandAbility_Autocast
     {
@@ -726,7 +734,10 @@ namespace AbilityAI
             Ability ability = command.Ability;
             if (ability?.pawn == null || !AbilityAISettings.Enabled || !AbilityAISettings.PlayerAutocast) return;
             if (AbilityAIPerspectiveShift.Controlled(ability.pawn)) return;
-            if (!AbilityAIAutocast.Known(ability.pawn, ability.def)) AbilityAIAutocast.NoteShown(VanillaAIAbility.Of(ability));
+            // AutocastMarker's answer is cached, so an ability that never becomes known (no rule, a veto) doesn't ask
+            // the hooks every frame
+            if (!AbilityAIAutocast.Known(ability.pawn, ability.def) && AutocastMarker.Offers(ability))
+                AbilityAIAutocast.NoteShown(VanillaAIAbility.Of(ability));
             var mode = AbilityAIAutocast.HasAny(ability.pawn)
                 ? AbilityAIAutocast.ModeFor(ability.pawn, ability.def) : AbilityAIAutocastMode.Off;
             if (mode == AbilityAIAutocastMode.Off)

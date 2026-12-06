@@ -43,6 +43,7 @@ namespace AbilityAI
         {
             Pawn p = a.Pawn;
             if (p == null || !AbilityAISettings.Enabled || !AbilityAISettings.PlayerAutocast || AbilityAIPerspectiveShift.Controlled(p)) return;
+            if (!AbilityAIAutocast.Known(p, a.Def)) AbilityAIAutocast.NoteShown(a);
             var mode = AbilityAIAutocast.HasAny(p) ? AbilityAIAutocast.ModeFor(p, a.Def) : AbilityAIAutocastMode.Off;
             if (mode == AbilityAIAutocastMode.Off)
             {

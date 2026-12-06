@@ -91,6 +91,7 @@ namespace AbilityAI.Vef
             if (p == null || !AbilityAISettings.Enabled || !AbilityAISettings.PlayerAutocast || !VefAIAbility.Supported(ability.def)) return;
             if (AbilityAIPerspectiveShift.Controlled(p)) return;
             if (VefAIAbility.Of(ability).PlayerAutocastElsewhere) return;
+            if (!AbilityAIAutocast.Known(p, ability.def)) AbilityAIAutocast.NoteShown(VefAIAbility.Of(ability));
             var mode = AbilityAIAutocast.HasAny(p) ? AbilityAIAutocast.ModeFor(p, ability.def) : AbilityAIAutocastMode.Off;
             if (mode == AbilityAIAutocastMode.Off)
             {

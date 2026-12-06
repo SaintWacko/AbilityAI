@@ -49,6 +49,8 @@ namespace AbilityAI
         private static Pawn cachedPawn;
         private static int cachedVersion = -1;
         private static int cachedUntilFrame;
+        // A psylink level or an ability given with the game paused shows the rows on the next frame
+        private static int cachedAbilityCount;
         private static bool showPsycast;
         private static readonly List<AIResourceDef> shownResources = new List<AIResourceDef>();
 
@@ -84,10 +86,12 @@ namespace AbilityAI
             if (pawn.Faction == null || !pawn.Faction.IsPlayer || pawn.IsPrisoner) return false;
             if (Find.Selector.SingleSelectedThing != pawn || AbilityAIPerspectiveShift.Controlled(pawn)) return false;
             int frame = Time.frameCount;
-            if (pawn != cachedPawn || AbilityAIAutocast.Version != cachedVersion || frame >= cachedUntilFrame)
+            int abilityCount = pawn.abilities?.AllAbilitiesForReading.Count ?? 0;
+            if (pawn != cachedPawn || AbilityAIAutocast.Version != cachedVersion || abilityCount != cachedAbilityCount || frame >= cachedUntilFrame)
             {
                 cachedPawn = pawn;
                 cachedVersion = AbilityAIAutocast.Version;
+                cachedAbilityCount = abilityCount;
                 cachedUntilFrame = frame + CacheFrames;
                 Refresh(pawn);
             }
@@ -101,7 +105,9 @@ namespace AbilityAI
         // Every system's abilities with an extension, since only those can have a mode
         private static void Refresh(Pawn pawn)
         {
-            bool psy = pawn.HasPsylink;
+            // Not HasPsylink: Pawn_PsychicEntropyTracker.Psylink is cached per game tick, so while paused a psylink
+            // just installed reads as missing until the game runs again
+            bool psy = pawn.health?.hediffSet != null && pawn.GetMainPsylinkSource() != null;
             showPsycast = false;
             shownResources.Clear();
             try

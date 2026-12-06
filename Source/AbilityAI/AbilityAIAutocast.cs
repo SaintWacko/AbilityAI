@@ -240,8 +240,7 @@ namespace AbilityAI
         {
             if (pawn.Faction == null || !pawn.Faction.IsPlayer || !AbilityAISettings.PlayerAutocast) return;
             var inst = Instance;
-            // Before the first tick an old save's abilities aren't seeded yet
-            if (inst == null || !inst.ready) return;
+            if (inst == null || !inst.Seeded) return;
             int tick = Find.TickManager.TicksGame;
             var scan = scans.GetValue(pawn, MakeScan);
             if (tick < scan.next) return;
@@ -249,20 +248,43 @@ namespace AbilityAI
             if (!AIAbilitySources.AnyWithExtension(pawn)) return;
             scanBuffer.Clear();
             AIAbilitySources.Collect(pawn, scanBuffer);
-            for (int i = 0; i < scanBuffer.Count; i++)
-            {
-                var a = scanBuffer[i];
-                Def def = a.Def;
-                if (def == null || inst.known.TryGetValue(pawn, out var defs) && defs.Contains(def)) continue;
-                // One not offered now (a hook's veto, an animal without undrafted autocast) stays new until it is
-                if (!Offers(a, true)) continue;
-                inst.MarkKnown(pawn, def);
-                var mode = AbilityAISettings.StartMode;
-                // As the menu: Full only where it would be offered
-                if (mode == AbilityAIAutocastMode.Full && (pawn.drafter == null || !CanApproach(def))) mode = AbilityAIAutocastMode.Stationary;
-                if (mode != AbilityAIAutocastMode.Off && ModeFor(pawn, def) == AbilityAIAutocastMode.Off) SetMode(pawn, def, mode);
-            }
+            for (int i = 0; i < scanBuffer.Count; i++) inst.Note(pawn, scanBuffer[i]);
             scanBuffer.Clear();
+        }
+
+        // An old save's abilities are seeded on its first tick; until then every one of them would look new. A new
+        // game has nothing to seed, so its gizmos may note abilities given before the first tick
+        private bool Seeded => !seedKnown;
+
+        /// <summary>The pawn has had this ability before (or the player set its mode). A dictionary and a set lookup,
+        /// for the gizmo patches to ask before NoteShown.</summary>
+        internal static bool Known(Pawn pawn, Def def)
+        {
+            var inst = Instance;
+            return inst == null || inst.known.TryGetValue(pawn, out var defs) && defs.Contains(def);
+        }
+
+        /// <summary>NoteNew for one ability as its gizmo is drawn. The scan runs on ticks only, so without this an
+        /// ability given while the game is paused would show off until the game runs.</summary>
+        internal static void NoteShown(AIAbility a)
+        {
+            Pawn pawn = a?.Pawn;
+            if (pawn?.Faction == null || !pawn.Faction.IsPlayer) return;
+            var inst = Instance;
+            if (inst != null && inst.Seeded) inst.Note(pawn, a);
+        }
+
+        private void Note(Pawn pawn, AIAbility a)
+        {
+            Def def = a.Def;
+            if (def == null || known.TryGetValue(pawn, out var defs) && defs.Contains(def)) return;
+            // One not offered now (a hook's veto, an animal without undrafted autocast) stays new until it is
+            if (!Offers(a, true)) return;
+            MarkKnown(pawn, def);
+            var mode = AbilityAISettings.StartMode;
+            // As the menu: Full only where it would be offered
+            if (mode == AbilityAIAutocastMode.Full && (pawn.drafter == null || !CanApproach(def))) mode = AbilityAIAutocastMode.Stationary;
+            if (mode != AbilityAIAutocastMode.Off && ModeFor(pawn, def) == AbilityAIAutocastMode.Off) SetMode(pawn, def, mode);
         }
 
         private void SeedKnown()
@@ -704,6 +726,7 @@ namespace AbilityAI
             Ability ability = command.Ability;
             if (ability?.pawn == null || !AbilityAISettings.Enabled || !AbilityAISettings.PlayerAutocast) return;
             if (AbilityAIPerspectiveShift.Controlled(ability.pawn)) return;
+            if (!AbilityAIAutocast.Known(ability.pawn, ability.def)) AbilityAIAutocast.NoteShown(VanillaAIAbility.Of(ability));
             var mode = AbilityAIAutocast.HasAny(ability.pawn)
                 ? AbilityAIAutocast.ModeFor(ability.pawn, ability.def) : AbilityAIAutocastMode.Off;
             if (mode == AbilityAIAutocastMode.Off)

@@ -105,7 +105,7 @@
   <AAI_ChargeGapClose>Use abilities to close with the target of a melee attack order</AAI_ChargeGapClose>
   <AAI_ChargeGapClose_Tip>When you order a drafted pawn to attack someone in melee, it may use a movement ability set to autocast (such as Vanilla Psycasts Expanded's Power Leap, Shadowskip and Ghostwalk) to close the distance, then carries on with the attack. Only while the target is further away than the ability's minimum, and only movement abilities: nothing else is cast during the charge, and the pawn never uses one to run away from the fight you ordered.</AAI_ChargeGapClose_Tip>
   <AAI_StartMode>New abilities start as:</AAI_StartMode>
-  <AAI_StartMode_Tip>The autocast setting an ability gets the first time one of your pawns has it: starting colonists, new recruits, and abilities learned, granted or put on later. Abilities your pawns already have keep their setting.</AAI_StartMode_Tip>
+  <AAI_StartMode_Tip>The autocast setting an ability gets the first time one of your pawns has it: starting colonists, new recruits, and abilities learned, granted or put on later. Abilities your pawns already have keep their setting, and gear used up after its last charge always starts off.</AAI_StartMode_Tip>
   <AAI_StartMode_Off>Don't autocast</AAI_StartMode_Off>
   <AAI_StartMode_Off_Tip>Nothing autocasts until you set it from the ability's right-click menu.</AAI_StartMode_Off_Tip>
   <AAI_StartMode_Stationary>Stationary Autocast</AAI_StartMode_Stationary>

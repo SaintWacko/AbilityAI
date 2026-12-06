@@ -285,6 +285,8 @@ namespace AbilityAI
             // One not offered now (a hook's veto, an animal without undrafted autocast) stays new until it is
             if (!Offers(a, true)) return;
             MarkKnown(pawn, def);
+            // An item gone after its charges (a lance, a turret pack) is the player's to spend
+            if (a.SingleUse) return;
             var mode = AbilityAISettings.StartMode;
             // As the menu: Full only where it would be offered
             if (mode == AbilityAIAutocastMode.Full && (pawn.drafter == null || !CanApproach(def))) mode = AbilityAIAutocastMode.Stationary;

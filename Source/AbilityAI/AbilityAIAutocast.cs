@@ -143,8 +143,9 @@ namespace AbilityAI
         internal static event Action WorldReady;
         private bool readyPending, ready;
 
-        /// <summary>This world has run WorldReady. Before it a compat assembly leaves its system's flags as saved, so a
-        /// WorldReady handler sees them unconverted.</summary>
+        /// <summary>This world has started WorldReady: true from before its handlers run, which VEF's conversion relies
+        /// on. Before it a compat assembly leaves its system's flags as saved, so a WorldReady handler sees them
+        /// unconverted.</summary>
         internal static bool Ready => Instance?.ready ?? false;
 
         /// <summary>The player switched AbilityAISettings.BetterAutocastOwns. Raised from the settings page, in a game
@@ -272,7 +273,7 @@ namespace AbilityAI
             if (pawn?.Faction == null || !pawn.Faction.IsPlayer) return;
             var inst = Instance;
             if (inst == null) return;
-            // A new game can draw gizmos before its first tick (a loaded one paused on load gets a single tick first)
+            // A game can draw gizmos before its first tick unless pause-on-load gave it a single tick (quicktest doesn't)
             inst.BecomeReady();
             if (inst.ready) inst.Note(pawn, a);
         }

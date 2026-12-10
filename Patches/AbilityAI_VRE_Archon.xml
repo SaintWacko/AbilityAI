@@ -6,11 +6,13 @@
   Warp and throw combo: Psychic warp marks a pawn with VREA_PsychicallyWarped (armour 0, 12 seconds); Psychic throw
   hitting a marked pawn sets off a Bomb explosion, radius 3.9, 22 damage, which hits anyone and any building, and
   removes the mark. So the detonating throw rule outranks warp, and warp outranks the plain throw: a caster marks,
-  then detonates on its next pick. Warp and the detonating throw both keep allies and buildings out of the blast,
-  so warp doesn't mark a pawn the throw would then refuse. The plain throw skips marked pawns: it would set off the
-  blast without the ally check.
+  then detonates on its next pick. The detonating throw keeps allies and buildings out of the blast. Warp has no
+  avoid checks, since the armour strip alone is worth a cast beside an ally or a wall: a pawn marked there keeps
+  the strip and is left alone by the detonating throw. Warp's radius 3.9 only sizes preferGrouped to the blast.
+  The plain throw's first projectile skips marked pawns: it would set off the blast without the ally check.
   Both cast one projectile per 0.5 psychic sensitivity above 100%; Archon aims the extra ones itself at the nearest
-  enemies in range, so the rules only choose the first target.
+  enemies in range with no mark or ally check, so the rules only choose the first target. An extra throw can still
+  detonate a marked pawn beside an ally.
 
   Left out: none.
 -->
@@ -88,8 +90,6 @@
                 <hediff>VREA_PsychicallyWarped</hediff>
                 <radius>3.9</radius>
                 <preferGrouped>true</preferGrouped>
-                <avoidAllies>true</avoidAllies>
-                <avoidBuildings>true</avoidBuildings>
               </li>
             </value>
           </match>

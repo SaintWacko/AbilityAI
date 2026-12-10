@@ -227,6 +227,7 @@ namespace AbilityAI
         {
             if (!Fits(ext, p)) return false;
             if (ext.targetPart != null && !HasPart(p, ext.targetPart)) return false;
+            if (ext.targetHasHediff != null && !Has(p, ext.targetHasHediff)) return false;
             var e = ability.Effects;
             // Psycast.CanApplyPsycastTo, without the uncached stat read; plain Ability copies of psycasts skip it
             // in vanilla too
@@ -248,7 +249,7 @@ namespace AbilityAI
         public static bool WouldAffect(AIAbility ability, AbilityAIExtension ext, Thing t)
         {
             if (t is Pawn p) return WouldAffect(ability, ext, p);
-            if (!Fits(ext, t)) return false;
+            if (ext.targetHasHediff != null || !Fits(ext, t)) return false;
             var affected = ability.Effects.thingAffected;
             return !ext.skipAffected || affected == null || !affected(t);
         }

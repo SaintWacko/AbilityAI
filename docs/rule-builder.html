@@ -279,6 +279,8 @@ const FIELDS = [
     doc: "Leave out pawns the cast would be wasted on: already stunned (by a stunning ability), already have its hediff, already in a mental state (one that gives one), no psychic sensitivity (a psycast). Turn off when the damage makes a stunned pawn still worth hitting." },
   { n: "targetPart", t: "def", d: null, w: HOSTILE, defType: "BodyPartDef",
     doc: "Only pawns with at least one part of this def left, for an ability that works on that part alone (Alpha Animals' Destroy eyes: Eye, Leg skip: Leg). A pawn with all of them gone is skipped, and so is a body that has none (a mech has no Eye)." },
+  { n: "targetHasHediff", t: "def", d: null, w: HOSTILE, defType: "HediffDef",
+    doc: "Only pawns carrying this hediff, for an ability that pays off on a mark another cast left (Archon's Psychic throw detonates a warped pawn). Turrets are skipped. Target hostile's grouping still counts every enemy near the target; area workers count only marked pawns." },
   { n: "approachDistance", t: "float", d: "0", w: APPROACH,
     doc: "How far past the ability's range the caster walks to cast it in combat, when nothing is in range now. 0 = never. Ranged casters only. AoE friendly: self-cast abilities only, walking toward allies." },
   { n: "meleeOnly", t: "bool", d: "false", w: ["TargetHostile"],

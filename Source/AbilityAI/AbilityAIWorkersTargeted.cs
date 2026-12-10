@@ -702,6 +702,7 @@ namespace AbilityAI
                 Pawn p = list[i];
                 if (!p.Downed || p.Dead || p == pawn || p.IsPrisonerOfColony || !AbilityAIUtility.Fits(ext, p)) continue;
                 if (ext.targetPart != null && !AbilityAIUtility.HasPart(p, ext.targetPart)) continue;
+                if (ext.targetHasHediff != null && !AbilityAIUtility.Has(p, ext.targetHasHediff)) continue;
                 float d = (p.Position - pawn.Position).LengthHorizontalSquared;
                 if (d > maxSq || !p.HostileTo(pawn)) continue;
                 if (TargetingUtil.AnyWithin(ctx.Enemies, p.Position, DangerRange * DangerRange)) continue;

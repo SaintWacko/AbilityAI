@@ -696,6 +696,11 @@ namespace AbilityAI
         /// part alone (Alpha Animals' Destroy eyes, Leg skip); a pawn missing all of them is skipped, so the ability isn't
         /// spent on an enemy it already blinded. Mechs and other bodies without the part are skipped too.</summary>
         public BodyPartDef targetPart;
+        /// <summary>Hostile workers: only pawns that carry this hediff, for an ability that pays off on a mark another
+        /// cast left (Archon's Psychic throw detonates a pawn Psychic warp marked). Turrets never carry one, so they are
+        /// skipped. Target hostile's grouping still counts every enemy near the target (they share the blast); the area
+        /// workers count only marked pawns, as they decide who the cast affects through the same check.</summary>
+        public HediffDef targetHasHediff;
         /// <summary>A heat vent: the driver tries this rule only when, with nothing else cast, another of the caster's
         /// psycasts had a target and neural heat alone held it back (the player's heat limit, or the game's maximum);
         /// zone, marker and recast work casts an out-of-combat one when heat holds back a psycast that has work there
@@ -897,6 +902,10 @@ namespace AbilityAI
                 yield return "valueFromThreats only works on the fighting trigger: not with fireDanger, minPain or auraKinds";
             if (targetPart != null && Worker != null && !Worker.TargetsEnemies)
                 yield return $"targetPart is only read by hostile workers, not {workerClass.Name}";
+            if (targetHasHediff != null && Worker != null && !Worker.TargetsEnemies)
+                yield return $"targetHasHediff is only read by hostile workers, not {workerClass.Name}";
+            if (targetHasHediff != null && targetHasHediff == hediff && skipAffected)
+                yield return "targetHasHediff and hediff name the same hediff: with skipAffected no pawn can pass both";
             if (heatVent && Worker != null && !Worker.DriverCasts)
                 yield return $"heatVent does nothing on {workerClass.Name}: the driver never casts from it";
             bool shedWorker = workerClass != null && typeof(AbilityAIWorker_ShedHeat).IsAssignableFrom(workerClass);

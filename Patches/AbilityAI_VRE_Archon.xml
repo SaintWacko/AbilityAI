@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Vanilla Races Expanded - Archon: the Transcendent psycast path. Archon loads these defs only with Vanilla Psycasts
+  Expanded, so each def has its own Conditional.
+
+  Warp and throw combo: Psychic warp marks a pawn with VREA_PsychicallyWarped (armour 0, 12 seconds); Psychic throw
+  hitting a marked pawn sets off a Bomb explosion, radius 3.9, 22 damage, which hits anyone and any building, and
+  removes the mark. So the detonating throw rule outranks warp, and warp outranks the plain throw: a caster marks,
+  then detonates on its next pick. Warp and the detonating throw both keep allies and buildings out of the blast,
+  so warp doesn't mark a pawn the throw would then refuse. The plain throw skips marked pawns: it would set off the
+  blast without the ally check.
+  Both cast one projectile per 0.5 psychic sensitivity above 100%; Archon aims the extra ones itself at the nearest
+  enemies in range, so the rules only choose the first target.
+
+  Left out: none.
+-->
+<Patch>
+  <Operation Class="PatchOperationFindMod">
+    <mods>
+      <li>Vanilla Races Expanded - Archon</li>
+    </mods>
+    <match Class="PatchOperationSequence">
+      <operations>
+
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPEA_Shortskip"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VPEA_Shortskip"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Skip</workerClass>
+                <skipMode>Rescue</skipMode>
+                <priority>7</priority>
+                <healthThreshold>0.4</healthThreshold>
+              </li>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Skip</workerClass>
+                <skipMode>Repel</skipMode>
+                <priority>6</priority>
+                <healthThreshold>0.5</healthThreshold>
+                <harmless>true</harmless>
+              </li>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Skip</workerClass>
+                <skipMode>Escape</skipMode>
+                <priority>5</priority>
+                <healthThreshold>0.35</healthThreshold>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/VEF.Abilities.AbilityDef[defName="VREA_PsychicThrow"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VREA_PsychicThrow"]</xpath>
+            <value>
+              <!-- Detonate a warped pawn -->
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>5</priority>
+                <targetHasHediff>VREA_PsychicallyWarped</targetHasHediff>
+                <radius>3.9</radius>
+                <preferGrouped>true</preferGrouped>
+                <avoidAllies>true</avoidAllies>
+                <avoidBuildings>true</avoidBuildings>
+              </li>
+              <!-- Plain throw: weak alone, worth it into a crowd, where the extra projectiles find targets -->
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>1</priority>
+                <hediff>VREA_PsychicallyWarped</hediff>
+                <minTargets>3</minTargets>
+                <radius>8</radius>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/VEF.Abilities.AbilityDef[defName="VREA_PsychicWarp"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VREA_PsychicWarp"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>4</priority>
+                <hediff>VREA_PsychicallyWarped</hediff>
+                <radius>3.9</radius>
+                <preferGrouped>true</preferGrouped>
+                <avoidAllies>true</avoidAllies>
+                <avoidBuildings>true</avoidBuildings>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Pawns in the radius (2.9 x psychic sensitivity) are skipped to random cells within it and cut for 8 to 22
+             at full armour penetration, the caster's side too; buildings are untouched -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/VEF.Abilities.AbilityDef[defName="VREA_PsychicLance"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/VEF.Abilities.AbilityDef[defName="VREA_PsychicLance"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_AoEHostile</workerClass>
+                <priority>3</priority>
+                <minTargets>2</minTargets>
+                <avoidAllies>true</avoidAllies>
+                <approachDistance>8</approachDistance>
+              </li>
+            </value>
+          </match>
+        </li>
+
+      </operations>
+    </match>
+  </Operation>
+</Patch>

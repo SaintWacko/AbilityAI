@@ -485,9 +485,9 @@ namespace AbilityAI
             var sleepers = ctx.Sleepers;
             if (sleepers.Count > 0)
             {
-                Thing fought = ctx.Charging ? ctx.ChargeTarget : ctx.EnemyTarget;
+                Thing fought = ctx.Charging ? ctx.ChargeTarget : ctx.EnemyTarget, meleeAt = ctx.MeleeJobTarget;
                 for (int i = 0; i < sleepers.Count; i++)
-                    if (sleepers[i] != fought && area.Contains(sleepers[i].Position)) return true;
+                    if (sleepers[i] != fought && sleepers[i] != meleeAt && area.Contains(sleepers[i].Position)) return true;
             }
             if (spareBroken && AnyOfKindIn(ctx.BrokenAllies, kinds, area, skip)) return true;
             if (!ext.harmless && AnyOfKindIn(ctx.DownedAllies, kinds, area, skip)) return true;

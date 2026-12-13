@@ -1176,7 +1176,10 @@ namespace AbilityAI
                         }
                         // A wild animal hit by a hunter isn't hostile to it, but EnemyTarget keeps it as its target
                         if (EnemyTarget is Pawn target && !enemies.Contains(target) && !target.IsPsychologicallyInvisible())
+                        {
                             enemies.Add(target);
+                            sleepers.Remove(target);
+                        }
                     }
                     else
                     {

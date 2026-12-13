@@ -481,9 +481,14 @@ namespace AbilityAI
         {
             var kinds = ext.allyKinds;
             if (AnyOfKindIn(ctx.Friendlies, kinds, area, skip)) return true;
+            // Not the one the caster already fights or was ordered to charge: that one wakes anyway, and a dash ends on it
             var sleepers = ctx.Sleepers;
-            for (int i = 0; i < sleepers.Count; i++)
-                if (area.Contains(sleepers[i].Position)) return true;
+            if (sleepers.Count > 0)
+            {
+                Thing fought = ctx.Charging ? ctx.ChargeTarget : ctx.EnemyTarget;
+                for (int i = 0; i < sleepers.Count; i++)
+                    if (sleepers[i] != fought && area.Contains(sleepers[i].Position)) return true;
+            }
             if (spareBroken && AnyOfKindIn(ctx.BrokenAllies, kinds, area, skip)) return true;
             if (!ext.harmless && AnyOfKindIn(ctx.DownedAllies, kinds, area, skip)) return true;
             if ((kinds & AbilityAITargetKinds.Turret) == 0) return false;

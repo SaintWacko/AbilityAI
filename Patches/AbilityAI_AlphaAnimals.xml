@@ -2,17 +2,15 @@
 <!-- Ability AI rules for Alpha Animals' own animal abilities (Defs/AbilityDefs/Abilities.xml, the same in 1.6 and
      1.7; VEF's CompInitialAbility hands them to the races), outside its VPE paths (AbilityAI_VPE_AlphaAnimals.xml).
      They are plain vanilla AbilityDefs with aiCanUse, so without a rule vanilla's JobGiver_AIFightEnemy and
-     JobGiver_Manhunter fire them at whatever the animal is already fighting, with no thought for its packmates. Only
-     the ones where the shape matters have rules; the plain single-target shots (webs, quills, barbs, spits, bolts,
-     wind blast, tesla cannon) stay with vanilla on purpose (operator), since vanilla's "shoot the target I'm
-     fighting" is already right for them. None carries a trainable requirement, so tamed animals may cast them
-     untrained, as in vanilla.
+     JobGiver_Manhunter fire them at whatever the animal is already fighting, with no thought for its packmates. Every one
+     has a rule: the shaped ones so packmates are spared, the plain single-target shots so tamed animals get autocast
+     (operator). None carries a trainable requirement, so tamed animals may cast them untrained, as in vanilla.
      The beams are VEF expandable projectiles fired by Verb_AbilityShoot: nothing within 2 tiles of the caster is hit
      (minDistanceToAffect), then the line to the aim, widening over its far half (and round its end) to a half width of
      sqrt(totalSizeScale x widthScaleFactor x arcSize 2.5): flame breath 1.8, acidic vomit 2.2, laser burst 1.7, gaze
      1.3. coneWidth is that doubled and rounded up; radius keeps packmates clear of the end. Under Combat Extended the
      four beams become CE projectiles, so these shapes are only a wider margin than needed there.
-     The explosives' radii are written out: the effects reader does not look at a Verb_AbilityShoot's projectile. -->
+     The explosives' radii are written out: the effects reader takes only a Verb_AbilityShoot projectile's stun. -->
 <Patch>
   <Operation Class="PatchOperationFindMod">
     <mods>
@@ -167,6 +165,272 @@
                 <priority>4</priority>
                 <avoidAllies>true</avoidAllies>
                 <avoidBuildings>true</avoidBuildings>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- 'lisk web: stuns for 8 up to 25 away; 4 s cooldown. Webs: first at an enemy in the middle of a cast, else any enemy not already stunned (the stun is read off the projectile). -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_Web"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_Web"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Interrupt</workerClass>
+                <priority>6</priority>
+              </li>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>3</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Frost 'lisk web: stuns for 15 plus frostbite, up to 20 away. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_FrostWeb"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_FrostWeb"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Interrupt</workerClass>
+                <priority>6</priority>
+              </li>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>3</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Fire 'lisk web: stuns for 15 plus a burn, up to 25 away. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_FireWeb"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_FireWeb"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Interrupt</workerClass>
+                <priority>6</priority>
+              </li>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>3</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Acidic 'lisk web: stuns for 15 plus acid, up to 25 away. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_AcidicWeb"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_AcidicWeb"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Interrupt</workerClass>
+                <priority>6</priority>
+              </li>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>3</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Dark bolt: fires the crystalline caracal's laser projectile (a beam, as laser burst) up to 20 away. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_DarkBolt"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_DarkBolt"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_BeamHostile</workerClass>
+                <priority>3</priority>
+                <minRange>2.2</minRange>
+                <coneWidth>4</coneWidth>
+                <radius>2</radius>
+                <avoidAllies>true</avoidAllies>
+                <avoidBuildings>true</avoidBuildings>
+                <startsFires>true</startsFires>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Electric bolt: 10 electric, and a lightning strike on whatever it hits (a 1.9 flame blast that sets fires). -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_ElectricBolt"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_ElectricBolt"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>3</priority>
+                <radius>1.9</radius>
+                <avoidAllies>true</avoidAllies>
+                <avoidBuildings>true</avoidBuildings>
+                <startsFires>true</startsFires>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Quad tesla cannon: 40 flame on one target, which may catch fire. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_Plasma"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_Plasma"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>2</priority>
+                <startsFires>true</startsFires>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Fire spit: 1 flame on one target, which may catch fire. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_FireSpit"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_FireSpit"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>2</priority>
+                <startsFires>true</startsFires>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Barbed quills: 5 toxic. The plain shots: one enemy, no area; vanilla would fire them too, the rule mainly gives tamed animals autocast. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_BarbedQuills"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_BarbedQuills"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>2</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Barbed quills (the larger): 20 toxic. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_Quill"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_Quill"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>2</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Venomous barb: 3 toxic. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_Bullet_VenomBarb"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_Bullet_VenomBarb"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>2</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Venomous barb (shorter range): 3 toxic. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_Bullet_VenomBarb_Minor"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_Bullet_VenomBarb_Minor"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>2</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Venomous barb: 3 toxic. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_RedPoisonBolt"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_RedPoisonBolt"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>2</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Venomous spit: 8 toxic. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_PoisonBolt"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_PoisonBolt"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>2</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Vile spit: 8. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_BlackHiveBolt"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_BlackHiveBolt"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>2</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Acidic spit: 15 acid. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_AcidBolt"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_AcidBolt"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>2</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Wind blast: 25 blunt. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="AA_WindBolt"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="AA_WindBolt"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>2</priority>
               </li>
             </value>
           </match>

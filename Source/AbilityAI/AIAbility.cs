@@ -825,6 +825,15 @@ namespace AbilityAI
                     else if (c is CompProperties_AbilitySpawn sp && sp.thingDef != null) e.spawns = sp.thingDef;
                     else if (c is CompProperties_AbilityWallraise w) { e.wall = true; e.wallPattern = w.pattern; }
                 }
+            // A shooting verb (Verb_AbilityShoot: Alpha Animals' webs and spits) carries its effect in the projectile,
+            // with no comp to read. Only the stun is taken, so a web isn't spent on a pawn already stuck; a blast's
+            // radius is left to the rule, as the rules written before this expect
+            if (vp?.defaultProjectile?.projectile is ProjectileProperties shot && vp.verbClass != null
+                && typeof(Verb_LaunchProjectile).IsAssignableFrom(vp.verbClass))
+            {
+                if (shot.damageDef != null && shot.damageDef.causeStun) e.stuns = true;
+                e.NoteProjectile(shot);
+            }
             effects[def] = e;
             return e;
         }

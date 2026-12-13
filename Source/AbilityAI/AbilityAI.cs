@@ -1266,7 +1266,7 @@ namespace AbilityAI
         }
 
         /// <summary>Downed, living pawns of the caster's faction on the map, prisoners left out. For a factionless
-        /// caster, its downed packmates: of its race, or still in a manhunter state (ManhunterPermanent keeps it when
+        /// caster, its downed packmates (IsPackmate): of its race, or still sharing its mental state (ManhunterPermanent keeps it when
         /// downed; a pulse's Manhunter ends on downing, so a downed packmate of another race from a pulse isn't seen).</summary>
         public List<Pawn> DownedAllies
         {

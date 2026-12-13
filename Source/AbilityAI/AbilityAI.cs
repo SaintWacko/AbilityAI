@@ -1266,8 +1266,7 @@ namespace AbilityAI
         }
 
         /// <summary>Downed, living pawns of the caster's faction on the map, prisoners left out. For a factionless
-        /// caster, its downed packmates (IsPackmate): of its race, or still sharing its mental state (ManhunterPermanent keeps it when
-        /// downed; a pulse's Manhunter ends on downing, so a downed packmate of another race from a pulse isn't seen).</summary>
+        /// caster, its downed packmates (IsPackmate: its own race).</summary>
         public List<Pawn> DownedAllies
         {
             get
@@ -1343,23 +1342,10 @@ namespace AbilityAI
             }
         }
 
-        /// <summary>For a factionless caster: a factionless pawn that runs with it, of its race (a herd defending itself)
-        /// or in the same mental state (a mixed manhunter pack from a psychic pulse), and not hostile to it. Other wild
-        /// animals nearby are bystanders and don't hold a cast back. Manhunter states compare by class: aggressive packs
-        /// get ManhunterPermanent, revenge and pulses Manhunter, VPE's Wildspeaker its territorial one.</summary>
-        private bool IsPackmate(Pawn p)
-        {
-            if (p.def != pawn.def)
-            {
-                var state = pawn.MentalState;
-                if (state == null || p.MentalState == null) return false;
-                bool sameState = state is MentalState_Manhunter
-                    ? p.MentalState is MentalState_Manhunter
-                    : p.MentalStateDef == state.def;
-                if (!sameState) return false;
-            }
-            return !p.HostileTo(pawn);
-        }
+        /// <summary>For a factionless caster: a factionless pawn of its own race that isn't hostile to it. Other animals
+        /// are bystanders, even ones on the same manhunt (operator: a behemoth spares behemoths, not whatever else a
+        /// pulse drove mad beside it).</summary>
+        private bool IsPackmate(Pawn p) => p.def == pawn.def && !p.HostileTo(pawn);
 
         /// <summary>Hostile turrets that are a threat now (powered, manned where they need it), from the same
         /// attack-target pass as Enemies. Empty for a caster with no faction.</summary>

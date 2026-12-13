@@ -1161,11 +1161,12 @@ namespace AbilityAI
                 if (!enemiesBuilt)
                 {
                     enemiesBuilt = true;
+                    bool spareSleepers = SparesSleepers;
                     if (pawn.Faction == null)
                     {
                         var all = map.mapPawns.AllPawnsSpawned;
                         for (int i = 0; i < all.Count; i++)
-                            if (all[i] != pawn && IsEnemy(all[i])) enemies.Add(all[i]);
+                            if (all[i] != pawn && IsEnemy(all[i], spareSleepers)) enemies.Add(all[i]);
                         // A wild animal hit by a hunter isn't hostile to it, but EnemyTarget keeps it as its target
                         if (EnemyTarget is Pawn target && !enemies.Contains(target) && !target.IsPsychologicallyInvisible())
                             enemies.Add(target);
@@ -1185,11 +1186,12 @@ namespace AbilityAI
                         {
                             if (targets[i].Thing is Pawn p)
                             {
-                                if (IsEnemy(p) && ((p.MentalState == null && p.Faction != null && !casterBreaking) || !enemies.Contains(p)))
+                                if (IsEnemy(p, spareSleepers) && ((p.MentalState == null && p.Faction != null && !casterBreaking) || !enemies.Contains(p)))
                                     enemies.Add(p);
                             }
                             // Collected in the same pass, since the cache list can't be asked for twice cheaply
-                            else if (targets[i] is Building_Turret turret && turret.Spawned && !turret.ThreatDisabled(pawn) && turret.HostileTo(pawn))
+                            else if (targets[i] is Building_Turret turret && turret.Spawned && !turret.ThreatDisabled(pawn) && turret.HostileTo(pawn)
+                                && AttackTargetFinder.IsAutoTargetable(turret))
                                 enemyTurrets.Add(turret);
                         }
                     }
@@ -1229,11 +1231,20 @@ namespace AbilityAI
             }
         }
 
-        private bool IsEnemy(Pawn p)
+        // Vanilla's guns never pick a dormant mechanoid, a sleeping one or a mech cluster part not yet switched on
+        // (IsAutoTargetable), and ThreatDisabled doesn't cover them: a colonist autocasting at a sleeping cluster woke the
+        // whole cluster. Last, since it scans the pawn's comps.
+        private bool IsEnemy(Pawn p, bool spareSleepers)
         {
             if (!p.Spawned || p.Dead || p.Downed) return false;
-            return !p.ThreatDisabled(pawn) && !p.IsPsychologicallyInvisible() && p.HostileTo(pawn);
+            if (spareSleepers && !p.Awake()) return false;
+            return !p.ThreatDisabled(pawn) && !p.IsPsychologicallyInvisible() && p.HostileTo(pawn)
+                && AttackTargetFinder.IsAutoTargetable(p);
         }
+
+        // SpareSleepers holds only for casters on the player's side (colonists, allies, friendly visitors): a raider still
+        // casts at a colonist asleep in bed, as its gun would.
+        private bool SparesSleepers => AbilityAISettings.SpareSleepers && !pawn.HostileTo(Faction.OfPlayer);
 
         /// <summary>Standing pawns of the caster's faction on the map, the caster included. A pawn with no faction
         /// has only itself (its standing packmates are in Friendlies, its downed ones in DownedAllies).</summary>
@@ -2818,7 +2829,7 @@ namespace AbilityAI
             float best = float.MaxValue;
             for (int i = 0; i < targets.Count; i++)
             {
-                if (!(targets[i].Thing is Pawn p) || p.Downed || targets[i].ThreatDisabled(pawn)) continue;
+                if (!(targets[i].Thing is Pawn p) || p.Downed || targets[i].ThreatDisabled(pawn) || !AttackTargetFinder.IsAutoTargetable(p)) continue;
                 float d = (p.Position - pawn.Position).LengthHorizontalSquared;
                 if (d < best) { best = d; enemy = p; }
             }
@@ -3166,6 +3177,9 @@ namespace AbilityAI
         public static bool ReturnToCover;
         /// <summary>A drafted pawn on a melee attack order may cast its gap-close movement abilities at that target.</summary>
         public static bool ChargeGapClose = true;
+        /// <summary>Casters on the player's side leave enemies that are asleep alone (AbilityAIContext.Enemies). Dormant
+        /// and sleeping mechanoids are left alone by every caster whatever this says.</summary>
+        public static bool SpareSleepers = true;
         /// <summary>The pawn Perspective Shift has under direct control gets no autocast, menu or limits gizmo
         /// (AbilityAIPerspectiveShift). Its modes are kept.</summary>
         public static bool PerspectiveShiftOff = true;
@@ -3341,6 +3355,7 @@ namespace AbilityAI
             Scribe_Values.Look(ref ReturnToCover, "abilityAI_returnToCover", false);
             Scribe_Values.Look(ref StartMode, "abilityAI_startMode", AbilityAIAutocastMode.Off);
             Scribe_Values.Look(ref ChargeGapClose, "abilityAI_chargeGapClose", true);
+            Scribe_Values.Look(ref SpareSleepers, "abilityAI_spareSleepers", true);
             Scribe_Values.Look(ref PerspectiveShiftOff, "abilityAI_perspectiveShiftOff", true);
             Scribe_Values.Look(ref SearchAndDestroyCasts, "abilityAI_searchAndDestroyCasts", true);
             Scribe_Values.Look(ref AnimalTraining, "abilityAI_animalTraining", true);

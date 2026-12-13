@@ -192,6 +192,7 @@ namespace AbilityAI
                 case Page.General:
                     MinGapSeconds = DefaultMinGapSeconds;
                     BuffEnemyRange = DefaultBuffEnemyRange;
+                    SpareSleepers = true;
                     break;
                 case Page.OtherFactions:
                     Hostiles = NonHostiles = Animals = Mechs = Approach = Unclaimed = GatherWaitNpcs = true;
@@ -375,6 +376,8 @@ namespace AbilityAI
             BuffEnemyRange = Mathf.RoundToInt(Slider(list, "AAI_BuffEnemyRange",
                 BuffEnemyRange > 0 ? "AAI_BuffEnemyRange".Translate(BuffEnemyRange) : "AAI_BuffEnemyRange_Off".Translate(),
                 BuffEnemyRange, 0f, 60f));
+            Gap(list);
+            Check(list, "AAI_SpareSleepers", ref SpareSleepers);
         }
 
         private static void DoOtherFactions(Listing_Standard list)

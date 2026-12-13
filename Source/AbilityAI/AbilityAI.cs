@@ -1236,7 +1236,7 @@ namespace AbilityAI
         }
 
         /// <summary>Standing pawns of the caster's faction on the map, the caster included. A pawn with no faction
-        /// has only itself.</summary>
+        /// has only itself (its standing packmates are in Friendlies, its downed ones in DownedAllies).</summary>
         public List<Pawn> Allies
         {
             get
@@ -1265,7 +1265,9 @@ namespace AbilityAI
             }
         }
 
-        /// <summary>Downed, living pawns of the caster's faction on the map, prisoners left out.</summary>
+        /// <summary>Downed, living pawns of the caster's faction on the map, prisoners left out. For a factionless
+        /// caster, its downed packmates: of its race, or still in a manhunter state (ManhunterPermanent keeps it when
+        /// downed; a pulse's Manhunter ends on downing, so a downed packmate of another race from a pulse isn't seen).</summary>
         public List<Pawn> DownedAllies
         {
             get

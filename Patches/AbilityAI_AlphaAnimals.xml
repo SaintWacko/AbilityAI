@@ -10,7 +10,8 @@
      The beams are VEF expandable projectiles fired by Verb_AbilityShoot: nothing within 2 tiles of the caster is hit
      (minDistanceToAffect), then the line to the aim, widening over its far half (and round its end) to a half width of
      sqrt(totalSizeScale x widthScaleFactor x arcSize 2.5): flame breath 1.8, acidic vomit 2.2, laser burst 1.7, gaze
-     1.3. coneWidth is that doubled and rounded up; radius keeps packmates clear of the end.
+     1.3. coneWidth is that doubled and rounded up; radius keeps packmates clear of the end. Under Combat Extended the
+     four beams become CE projectiles, so these shapes are only a wider margin than needed there.
      The explosives' radii are written out: the effects reader does not look at a Verb_AbilityShoot's projectile. -->
 <Patch>
   <Operation Class="PatchOperationFindMod">

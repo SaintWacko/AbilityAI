@@ -1295,7 +1295,7 @@ namespace AbilityAI
         /// visitor's pulse spares the colonists it fights beside. Wild animals are left out. Prisoners held by the
         /// caster's faction are in it (spared by area casts), unlike Allies; captured members of the caster's own
         /// faction are in neither list. A caster with no faction (a wild animal) gets
-        /// every non-hostile pawn with a faction. Allies in a hostile break that are in BrokenAllies are left out. Built only when a worker asks (avoidAllies, meleeOnly): one pass
+        /// every non-hostile pawn with a faction, plus its packmates (IsPackmate). Allies in a hostile break that are in BrokenAllies are left out. Built only when a worker asks (avoidAllies, meleeOnly): one pass
         /// over the map's spawned pawns.</summary>
         public List<Pawn> Friendlies
         {
@@ -1314,12 +1314,30 @@ namespace AbilityAI
                     for (int i = 0; i < all.Count; i++)
                     {
                         Pawn p = all[i];
-                        if (p.Faction == null || p.Faction == pawn.Faction || p.Dead || p.Downed) continue;
+                        if (p == pawn || p.Dead || p.Downed) continue;
+                        if (p.Faction == null)
+                        {
+                            // Allies holds only the caster for a factionless one, so without this a manhunter behemoth
+                            // breathed fire straight through the pack it ran with (seen in play)
+                            if (pawn.Faction == null && IsPackmate(p)) friendlies.Add(p);
+                            continue;
+                        }
+                        if (p.Faction == pawn.Faction) continue;
                         if (!p.HostileTo(pawn) || (IsBrokenAlly(p) && !BrokenAllies.Contains(p))) friendlies.Add(p);
                     }
                 }
                 return friendlies;
             }
+        }
+
+        /// <summary>For a factionless caster: a factionless pawn that runs with it, of its race (a herd defending itself)
+        /// or in the same mental state (a mixed manhunter pack from a psychic pulse), and not hostile to it. Other wild
+        /// animals nearby are bystanders and don't hold a cast back.</summary>
+        private bool IsPackmate(Pawn p)
+        {
+            var state = pawn.MentalStateDef;
+            if (p.def != pawn.def && (state == null || p.MentalStateDef != state)) return false;
+            return !p.HostileTo(pawn);
         }
 
         /// <summary>Hostile turrets that are a threat now (powered, manned where they need it), from the same

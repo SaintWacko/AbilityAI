@@ -12,9 +12,12 @@ namespace AbilityAI
     /// nothing stands vanilla's fight AI down, so the animal fires at what it is already fighting, as without this mod.
     ///
     /// The trainable has no default tag; startup adds its tag to the trainableTags of every animal race that is handed
-    /// a ruled ability and is smart enough for Guard, which is what makes the checkbox show for those races alone and
-    /// gives it a column in the Animals tab. Races that can learn nothing (Alpha Animals' goos, spores and cacti) are left
-    /// ungated, since they could never earn it. Abilities are found on the race's comp properties (VEF's
+    /// a ruled ability and can learn Guard (its prerequisite), which is what makes the checkbox show for those races
+    /// alone and gives it a column in the Animals tab. Races that can't learn Guard (Alpha Animals' goos, spores and
+    /// cacti; anything with untrainableTags Basic) are left ungated, since they could never earn it. The tag stays on
+    /// with the setting off: BackCompatibility.PawnTrainingTrackerPostLoadInit zeroes the steps of any trainable a
+    /// pawn can't be assigned on every load, so taking it off would wipe the training a player switching back expects
+    /// to find. Blocks alone follows the setting. Abilities are found on the race's comp properties (VEF's
     /// CompProperties_InitialAbility and any other comp naming an ability def in a field) and on its pawn kinds'
     /// abilities lists. An ability that carries its own trick (Odyssey's roars, CompProperties_AbilityRequiresTrainable)
     /// is never gated here and does not by itself tag its race: the game's own training already covers it.
@@ -57,27 +60,16 @@ namespace AbilityAI
             }
             int need = trainable.requiredTrainability?.intelligenceOrder ?? 0;
             foreach (ThingDef race in found)
-                if (race.race.trainability != null && race.race.trainability.intelligenceOrder >= need) races.Add(race);
+                if (race.race.trainability != null && race.race.trainability.intelligenceOrder >= need
+                    && Pawn_TrainingTracker.CanAssignToTrain(TrainableDefOf.Obedience, race, out _).Accepted)
+                    races.Add(race);
             defFields.Clear();
-            Apply();
-        }
-
-        /// <summary>Puts the trainable's tag on the gated races while the setting is on, and takes it off when it is
-        /// off, so the checkbox and the Animals tab column follow the setting.</summary>
-        internal static void Apply()
-        {
-            bool on = AbilityAISettings.AnimalTraining;
             foreach (ThingDef race in races)
             {
                 var tags = race.race.trainableTags;
-                if (on)
-                {
-                    if (tags == null) race.race.trainableTags = tags = new List<string>();
-                    if (!tags.Contains(DefName)) tags.Add(DefName);
-                }
-                else tags?.Remove(DefName);
+                if (tags == null) race.race.trainableTags = tags = new List<string>();
+                if (!tags.Contains(DefName)) tags.Add(DefName);
             }
-            AutocastMarker.ClearCache();
         }
 
         /// <summary>The player's animal hasn't learned the trainable this ability needs: no menu, no autocast, and

@@ -2105,6 +2105,7 @@ namespace AbilityAI
                 if (AbilityAIAutocast.ModeFor(pawn, a.Def) == AbilityAIAutocastMode.Off) return "autocast is off";
                 if (a.PlayerAutocastElsewhere) return "Better Autocasting decides it";
                 if (!AbilityAIHooks.NotVetoed(pawn, a)) return "a hook vetoed it";
+                if (AbilityAIAnimalTraining.Blocks(pawn, a.Def)) return "hasn't learned its abilities";
                 return "over this pawn's autocast limits";
             }
             if (!AbilityAIHooks.NotVetoed(pawn, a)) return "a hook vetoed it";

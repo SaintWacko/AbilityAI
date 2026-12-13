@@ -207,11 +207,7 @@ namespace AbilityAI
                     ShowMarker = ChargeGapClose = GatherWaitPlayer = true;
                     ReturnToCover = false;
                     StartMode = AbilityAIAutocastMode.Off;
-                    if (!AnimalTraining)
-                    {
-                        AnimalTraining = true;
-                        AbilityAIAnimalTraining.Apply();
-                    }
+                    AnimalTraining = true;
                     break;
                 case Page.Undrafted:
                     UndraftedIntervalTicks = DefaultUndraftedIntervalTicks;
@@ -441,7 +437,7 @@ namespace AbilityAI
             {
                 bool was = AnimalTraining;
                 Check(list, "AAI_AnimalTraining", ref AnimalTraining);
-                if (was != AnimalTraining) AbilityAIAnimalTraining.Apply();
+                if (was != AnimalTraining) AutocastMarker.ClearCache();
             }
             if (AbilityAIGather.Any)
                 Check(list, "AAI_GatherWait", ref GatherWaitPlayer, "AAI_GatherWaitPlayer_Tip");

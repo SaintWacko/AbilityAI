@@ -1683,8 +1683,8 @@ namespace AbilityAI
         {
             /// <summary>The AI leaves this pawn alone.</summary>
             None,
-            /// <summary>The AI's own judgement: other factions' pawns, wild animals, and with the setting on, the
-            /// player's pawns in a mental break. Abilities the hooks claim (or all, with Unclaimed).</summary>
+            /// <summary>The AI's own judgement: other factions' pawns, wild animals with WildAnimals on, and with the
+            /// setting on, the player's pawns in a mental break. Abilities the hooks claim (or all, with Unclaimed).</summary>
             NPC,
             /// <summary>The player's own pawn: only abilities the player set to autocast, under the player rules.</summary>
             Player,

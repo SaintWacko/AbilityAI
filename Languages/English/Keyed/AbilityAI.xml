@@ -15,7 +15,7 @@
   <AAI_NothingToSet>Nothing else to set here: the box on its row turns it on or off.</AAI_NothingToSet>
   <AAI_Page_General>General</AAI_Page_General>
   <AAI_Page_OtherFactions>Other factions</AAI_Page_OtherFactions>
-  <AAI_Page_OtherFactions_Desc>Raiders, visitors, traders, allied soldiers, and other factions' animals and mechs. Off: none of them use abilities through this mod, and vanilla's own casting takes over.</AAI_Page_OtherFactions_Desc>
+  <AAI_Page_OtherFactions_Desc>Raiders, visitors, traders, allied soldiers, other factions' animals and mechs, and wild animals. Off: none of them use abilities through this mod, and vanilla's own casting takes over.</AAI_Page_OtherFactions_Desc>
   <AAI_Page_Restricted>Restricted abilities</AAI_Page_Restricted>
   <AAI_Page_Restricted_Desc>Abilities other factions leave alone until you allow them, because what they do can't be undone, and rules that are off until you turn them on. Your own pawns use any ability you set to autocast; only the mechanitor rule applies to them as well.</AAI_Page_Restricted_Desc>
   <AAI_Section_SingleUse>Single-use gear</AAI_Section_SingleUse>

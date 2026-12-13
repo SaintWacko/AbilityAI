@@ -1279,7 +1279,18 @@ namespace AbilityAI
         {
             if (alliesBuilt) return;
             alliesBuilt = true;
-            if (pawn.Faction == null) { allies.Add(pawn); return; }
+            if (pawn.Faction == null)
+            {
+                // A blast or a fire still reaches a packmate lying down, so area casts must see them (AllyIn)
+                allies.Add(pawn);
+                var all = map.mapPawns.AllPawnsSpawned;
+                for (int i = 0; i < all.Count; i++)
+                {
+                    Pawn p = all[i];
+                    if (p.Downed && !p.Dead && p.Faction == null && IsPackmate(p)) downedAllies.Add(p);
+                }
+                return;
+            }
             var list = map.mapPawns.SpawnedPawnsInFaction(pawn.Faction);
             // A captured raider keeps its faction: not someone its friends can buff from across the map
             for (int i = 0; i < list.Count; i++)
@@ -1332,11 +1343,19 @@ namespace AbilityAI
 
         /// <summary>For a factionless caster: a factionless pawn that runs with it, of its race (a herd defending itself)
         /// or in the same mental state (a mixed manhunter pack from a psychic pulse), and not hostile to it. Other wild
-        /// animals nearby are bystanders and don't hold a cast back.</summary>
+        /// animals nearby are bystanders and don't hold a cast back. Manhunter states compare by class: aggressive packs
+        /// get ManhunterPermanent, revenge and pulses Manhunter, VPE's Wildspeaker its territorial one.</summary>
         private bool IsPackmate(Pawn p)
         {
-            var state = pawn.MentalStateDef;
-            if (p.def != pawn.def && (state == null || p.MentalStateDef != state)) return false;
+            if (p.def != pawn.def)
+            {
+                var state = pawn.MentalState;
+                if (state == null || p.MentalState == null) return false;
+                bool sameState = state is MentalState_Manhunter
+                    ? p.MentalState is MentalState_Manhunter
+                    : p.MentalStateDef == state.def;
+                if (!sameState) return false;
+            }
             return !p.HostileTo(pawn);
         }
 

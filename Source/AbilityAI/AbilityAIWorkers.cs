@@ -474,12 +474,16 @@ namespace AbilityAI
         /// kinds the rule's allyKinds names: Friendlies, the allies in a hostile break when they are spared, the
         /// caster's downed faction-mates for a rule that isn't harmless (a blast, a fire or an outright kill reaches a
         /// pawn lying down, where a stun would change nothing), and with Turret friendly turrets. skip: a pawn left out
-        /// (the caster, or an aura's bearer). Cost: a shape test per pawn, one KindOf more for a rule with allyKinds
-        /// set; the turret list only for Turret.</summary>
+        /// (the caster, or an aura's bearer). Sleeping enemies (ctx.Sleepers) of any kind count too: a hit wakes them,
+        /// and a mech cluster or a hive wakes with them. Cost: a shape test per pawn, one KindOf more for a rule with
+        /// allyKinds set; the turret list only for Turret.</summary>
         public static bool AllyIn<T>(AbilityAIContext ctx, AbilityAIExtension ext, T area, bool spareBroken, Pawn skip) where T : struct, IAIArea
         {
             var kinds = ext.allyKinds;
             if (AnyOfKindIn(ctx.Friendlies, kinds, area, skip)) return true;
+            var sleepers = ctx.Sleepers;
+            for (int i = 0; i < sleepers.Count; i++)
+                if (area.Contains(sleepers[i].Position)) return true;
             if (spareBroken && AnyOfKindIn(ctx.BrokenAllies, kinds, area, skip)) return true;
             if (!ext.harmless && AnyOfKindIn(ctx.DownedAllies, kinds, area, skip)) return true;
             if ((kinds & AbilityAITargetKinds.Turret) == 0) return false;

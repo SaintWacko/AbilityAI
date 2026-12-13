@@ -997,6 +997,7 @@ namespace AbilityAI
         private readonly Dictionary<Pawn, int> meleeOn = new Dictionary<Pawn, int>();
         private bool meleeOnBuilt;
         private readonly List<Thing> enemyTurrets = new List<Thing>();
+        private readonly List<Thing> sleepers = new List<Thing>();
         private readonly List<Thing> friendlyTurrets = new List<Thing>();
         private bool friendlyTurretsBuilt;
         private Thing enemyTarget;
@@ -1063,6 +1064,7 @@ namespace AbilityAI
             weights.Clear();
             enemies.Clear();
             enemyTurrets.Clear();
+            sleepers.Clear();
             friendlyTurrets.Clear();
             allies.Clear();
             downedAllies.Clear();
@@ -1166,7 +1168,12 @@ namespace AbilityAI
                     {
                         var all = map.mapPawns.AllPawnsSpawned;
                         for (int i = 0; i < all.Count; i++)
-                            if (all[i] != pawn && IsEnemy(all[i], spareSleepers)) enemies.Add(all[i]);
+                        {
+                            if (all[i] == pawn) continue;
+                            var state = EnemyState(all[i], spareSleepers);
+                            if (state == Hostility.Enemy) enemies.Add(all[i]);
+                            else if (state == Hostility.Asleep) sleepers.Add(all[i]);
+                        }
                         // A wild animal hit by a hunter isn't hostile to it, but EnemyTarget keeps it as its target
                         if (EnemyTarget is Pawn target && !enemies.Contains(target) && !target.IsPsychologicallyInvisible())
                             enemies.Add(target);
@@ -1186,13 +1193,18 @@ namespace AbilityAI
                         {
                             if (targets[i].Thing is Pawn p)
                             {
-                                if (IsEnemy(p, spareSleepers) && ((p.MentalState == null && p.Faction != null && !casterBreaking) || !enemies.Contains(p)))
+                                var state = EnemyState(p, spareSleepers);
+                                if (state == Hostility.Enemy && ((p.MentalState == null && p.Faction != null && !casterBreaking) || !enemies.Contains(p)))
                                     enemies.Add(p);
+                                // A duplicate here costs nothing: Sleepers is only asked whether anyone is near
+                                else if (state == Hostility.Asleep) sleepers.Add(p);
                             }
                             // Collected in the same pass, since the cache list can't be asked for twice cheaply
-                            else if (targets[i] is Building_Turret turret && turret.Spawned && !turret.ThreatDisabled(pawn) && turret.HostileTo(pawn)
-                                && AttackTargetFinder.IsAutoTargetable(turret))
-                                enemyTurrets.Add(turret);
+                            else if (targets[i] is Building_Turret turret && turret.Spawned && turret.HostileTo(pawn))
+                            {
+                                if (!AttackTargetFinder.IsAutoTargetable(turret)) sleepers.Add(turret);
+                                else if (!turret.ThreatDisabled(pawn)) enemyTurrets.Add(turret);
+                            }
                         }
                     }
                 }
@@ -1231,15 +1243,31 @@ namespace AbilityAI
             }
         }
 
+        private enum Hostility { None, Enemy, Asleep }
+
         // Vanilla's guns never pick a dormant mechanoid, a sleeping one or a mech cluster part not yet switched on
         // (IsAutoTargetable), and ThreatDisabled doesn't cover them: a colonist autocasting at a sleeping cluster woke the
-        // whole cluster. Last, since it scans the pawn's comps.
-        private bool IsEnemy(Pawn p, bool spareSleepers)
+        // whole cluster. Asked before ThreatDisabled so a sleeper whose duty also disables it as a threat still lands in
+        // Sleepers, where blasts and skips keep clear of it.
+        private Hostility EnemyState(Pawn p, bool spareSleepers)
         {
-            if (!p.Spawned || p.Dead || p.Downed) return false;
-            if (spareSleepers && !p.Awake()) return false;
-            return !p.ThreatDisabled(pawn) && !p.IsPsychologicallyInvisible() && p.HostileTo(pawn)
-                && AttackTargetFinder.IsAutoTargetable(p);
+            if (!p.Spawned || p.Dead || p.Downed || p.IsPsychologicallyInvisible() || !p.HostileTo(pawn)) return Hostility.None;
+            if ((spareSleepers && !p.Awake()) || !AttackTargetFinder.IsAutoTargetable(p)) return Hostility.Asleep;
+            return p.ThreatDisabled(pawn) ? Hostility.None : Hostility.Enemy;
+        }
+
+        /// <summary>Hostile pawns and turrets left out of Enemies and EnemyTurrets only because they sleep: dormant or
+        /// sleeping mechanoids and mech cluster parts not yet switched on for every caster, and with SpareSleepers any
+        /// enemy asleep for casters on the player's side. Area casts with avoidAllies keep clear of them (AllyIn), as do
+        /// skip landings, since a hit or a pawn landing beside them wakes them and often their whole group. Built with
+        /// Enemies.</summary>
+        public List<Thing> Sleepers
+        {
+            get
+            {
+                _ = Enemies;
+                return sleepers;
+            }
         }
 
         // SpareSleepers holds only for casters on the player's side (colonists, allies, friendly visitors): a raider still

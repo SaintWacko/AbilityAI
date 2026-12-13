@@ -290,7 +290,7 @@ namespace AbilityAI
         private static void AddRescueSpot(AbilityAIContext ctx, Pawn p, IntVec3 origin, float destRange, IntVec3 c, float need)
         {
             if (c == p.Position || !CellOk(ctx, origin, destRange, c)) return;
-            float clear = MinDist(ctx.Enemies, c, null);
+            float clear = LandingClear(ctx, c);
             if (clear < need) return;
             float score = Mathf.Min(clear, ScoreCap) - 0.5f * (c - ctx.pawn.Position).LengthHorizontal;
             spots.Add(new Spot { cell = c, score = score });
@@ -318,7 +318,7 @@ namespace AbilityAI
                 {
                     IntVec3 c = Ring(origin, Dirs[i], destRange * Rings[s] - 0.5f);
                     if (!CellOk(ctx, origin, destRange, c)) continue;
-                    float clear = MinDist(enemies, c, null);
+                    float clear = LandingClear(ctx, c);
                     if (clear < need) continue;
                     spots.Add(new Spot { cell = c, score = clear });
                 }
@@ -354,6 +354,17 @@ namespace AbilityAI
             }
             spots.Clear();
             return result.IsValid;
+        }
+
+        // A landing keeps as clear of sleeping enemies as of awake ones: landing beside a dormant mech cluster or a hive
+        // wakes it
+        private static float LandingClear(AbilityAIContext ctx, IntVec3 c)
+        {
+            float bestSq = float.MaxValue;
+            var sleepers = ctx.Sleepers;
+            for (int i = 0; i < sleepers.Count; i++)
+                bestSq = Mathf.Min(bestSq, (sleepers[i].Position - c).LengthHorizontalSquared);
+            return Mathf.Min(MinDist(ctx.Enemies, c, null), Mathf.Sqrt(bestSq));
         }
 
         private static float MinDist(List<Pawn> pawns, IntVec3 c, Pawn skip)

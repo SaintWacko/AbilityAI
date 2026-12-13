@@ -1717,7 +1717,10 @@ namespace AbilityAI
             if (pawn.Faction != null && pawn.Faction.IsPlayer) return false;
             if (pawn.IsPrisoner || !AbilityAISettings.NpcCasting) return false;
             if (pawn.RaceProps.IsMechanoid) return AbilityAISettings.Mechs;
-            if (pawn.RaceProps.Animal) return AbilityAISettings.Animals;
+            // A factionless animal (wild, manhunter, a hunter's prey) has had no one to teach it: by default it keeps the
+            // game's own casting, as an untrained tame one does (AbilityAIAnimalTraining). Another faction's animals
+            // count as trained
+            if (pawn.RaceProps.Animal) return pawn.Faction == null ? AbilityAISettings.WildAnimals : AbilityAISettings.Animals;
             return pawn.HostileTo(Faction.OfPlayer) ? AbilityAISettings.Hostiles : AbilityAISettings.NonHostiles;
         }
 
@@ -3149,6 +3152,7 @@ namespace AbilityAI
         public static bool Hostiles = true;
         public static bool NonHostiles = true;
         public static bool Animals = true;
+        public static bool WildAnimals = false;
         public static bool Mechs = true;
         public static bool Unclaimed = true;
         public static bool Approach = true;
@@ -3324,6 +3328,7 @@ namespace AbilityAI
             Scribe_Values.Look(ref Hostiles, "abilityAI_hostiles", true);
             Scribe_Values.Look(ref NonHostiles, "abilityAI_nonHostiles", true);
             Scribe_Values.Look(ref Animals, "abilityAI_animals", true);
+            Scribe_Values.Look(ref WildAnimals, "abilityAI_wildAnimals", false);
             Scribe_Values.Look(ref Mechs, "abilityAI_mechs", true);
             Scribe_Values.Look(ref Unclaimed, "abilityAI_unclaimed", true);
             Scribe_Values.Look(ref Approach, "abilityAI_approach", true);

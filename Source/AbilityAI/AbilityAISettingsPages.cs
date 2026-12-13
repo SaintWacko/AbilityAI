@@ -195,6 +195,7 @@ namespace AbilityAI
                     break;
                 case Page.OtherFactions:
                     Hostiles = NonHostiles = Animals = Mechs = Approach = Unclaimed = GatherWaitNpcs = true;
+                    WildAnimals = false;
                     NpcWalkInCombat = true;
                     NpcIdleIntervalTicks = DefaultNpcIdleIntervalTicks;
                     break;
@@ -383,6 +384,7 @@ namespace AbilityAI
             Check(list, "AAI_Hostiles", ref Hostiles);
             Check(list, "AAI_NonHostiles", ref NonHostiles);
             Check(list, "AAI_Animals", ref Animals);
+            Check(list, "AAI_WildAnimals", ref WildAnimals);
             Check(list, "AAI_Mechs", ref Mechs);
             Out(list);
             Hint(list, "AAI_Who_Desc");

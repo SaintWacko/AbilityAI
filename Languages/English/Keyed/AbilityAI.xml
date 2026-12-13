@@ -59,8 +59,10 @@
   <AAI_Hostiles_Tip>Raiders and anyone else hostile to your colony.</AAI_Hostiles_Tip>
   <AAI_NonHostiles>Friendly and neutral pawns</AAI_NonHostiles>
   <AAI_NonHostiles_Tip>Visitors, traders, caravan guards and allied soldiers.</AAI_NonHostiles_Tip>
-  <AAI_Animals>Animals</AAI_Animals>
-  <AAI_Animals_Tip>Wild animals and other factions' animals. Yours use the abilities you set to autocast; one that can't be drafted only does so while Undrafted casting is on.</AAI_Animals_Tip>
+  <AAI_Animals>Faction animals</AAI_Animals>
+  <AAI_Animals_Tip>Other factions' animals, such as raiders' war beasts and hive insects. They count as trained. Yours use the abilities you set to autocast once they have learned "abilities"; one that can't be drafted only does so while Undrafted casting is on.</AAI_Animals_Tip>
+  <AAI_WildAnimals>Wild animals</AAI_WildAnimals>
+  <AAI_WildAnimals_Tip>Animals with no faction, manhunters included. Off, they use their abilities as they would without Ability AI: at whatever they are fighting, with no thought for their packmates. On, they cast as well as a trained animal.</AAI_WildAnimals_Tip>
   <AAI_Mechs>Mechanoids</AAI_Mechs>
   <AAI_Mechs_Tip>Other factions' mechanoids. Yours use the abilities you set to autocast.</AAI_Mechs_Tip>
   <AAI_Who_Desc>Your own colonists, slaves, ghouls and mechs only use abilities you set to autocast. Prisoners never use any.</AAI_Who_Desc>

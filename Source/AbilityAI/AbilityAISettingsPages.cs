@@ -208,6 +208,7 @@ namespace AbilityAI
                     ReturnToCover = false;
                     StartMode = AbilityAIAutocastMode.Off;
                     AnimalTraining = true;
+                    AutocastMarker.ClearCache();
                     break;
                 case Page.Undrafted:
                     UndraftedIntervalTicks = DefaultUndraftedIntervalTicks;

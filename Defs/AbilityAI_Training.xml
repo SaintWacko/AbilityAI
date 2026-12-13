@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Animal training for autocast (Source/AbilityAI/AbilityAIAnimalTraining.cs). No trainable tag of its own: the
+     startup code adds "AAI_Abilities" to the trainableTags of every animal race that has an ability with Ability AI
+     rules and can learn Guard, so the column shows only for them. An untrained animal keeps the game's own use of
+     its abilities; the autocast menu appears once it has learned this. -->
+<Defs>
+
+  <TrainableDef>
+    <defName>AAI_Abilities</defName>
+    <label>abilities</label>
+    <description>The animal learns to use its special abilities at your word: when to use them, and when to hold back.</description>
+    <icon>UI/Icons/Trainables/AAI_Abilities</icon>
+    <listPriority>700</listPriority>
+    <difficulty>100</difficulty>
+    <requiredTrainability>Intermediate</requiredTrainability>
+    <steps>2</steps>
+    <prerequisites>
+      <li>Obedience</li>
+    </prerequisites>
+    <tags>
+      <li>AAI_Abilities</li>
+    </tags>
+  </TrainableDef>
+
+</Defs>

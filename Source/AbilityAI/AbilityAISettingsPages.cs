@@ -207,6 +207,11 @@ namespace AbilityAI
                     ShowMarker = ChargeGapClose = GatherWaitPlayer = true;
                     ReturnToCover = false;
                     StartMode = AbilityAIAutocastMode.Off;
+                    if (!AnimalTraining)
+                    {
+                        AnimalTraining = true;
+                        AbilityAIAnimalTraining.Apply();
+                    }
                     break;
                 case Page.Undrafted:
                     UndraftedIntervalTicks = DefaultUndraftedIntervalTicks;
@@ -432,6 +437,12 @@ namespace AbilityAI
             Gap(list);
             Check(list, "AAI_ShowMarker", ref ShowMarker);
             Check(list, "AAI_ChargeGapClose", ref ChargeGapClose);
+            if (AbilityAIAnimalTraining.Any)
+            {
+                bool was = AnimalTraining;
+                Check(list, "AAI_AnimalTraining", ref AnimalTraining);
+                if (was != AnimalTraining) AbilityAIAnimalTraining.Apply();
+            }
             if (AbilityAIGather.Any)
                 Check(list, "AAI_GatherWait", ref GatherWaitPlayer, "AAI_GatherWaitPlayer_Tip");
             Section(list, "AAI_ReturnTo", "AAI_ReturnTo_Tip");

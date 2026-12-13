@@ -632,6 +632,7 @@ namespace AbilityAI
             // A pawn that can't be drafted (most animals) only ever autocasts undrafted, where it uses every worker
             // while fighting back (AbilityAIDriver.FightsUndrafted). Without undrafted autocast it never would.
             if (p.drafter == null && !AbilityAISettings.UndraftedAutocast) return false;
+            if (AbilityAIAnimalTraining.Blocks(p, def)) return false;
             return AbilityAIDriver.HasWorker(def, AbilityAIDriver.PlayerSet.All);
         }
 

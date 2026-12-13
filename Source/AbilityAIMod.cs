@@ -258,6 +258,8 @@ namespace AbilityAI
             catch (Exception e) { Log.Error($"[Ability AI] Setting up resource floors failed: {e}"); }
             try { ApparelGearCompat.Register(); }
             catch (Exception e) { Log.Error($"[Ability AI] Setting up other mods' gear checks failed; some modded packs may waste a cast: {e}"); }
+            try { AbilityAIAnimalTraining.Init(); }
+            catch (Exception e) { Log.Error($"[Ability AI] Setting up animal training failed; tame animals autocast untrained: {e}"); }
             try { AlphaGenesCompat.Register(); }
             catch (Exception e) { Log.Error($"[Ability AI] Setting up Alpha Genes' checks failed; some of its abilities may waste a cast: {e}"); }
         }

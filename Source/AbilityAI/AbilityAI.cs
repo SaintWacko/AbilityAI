@@ -1871,7 +1871,7 @@ namespace AbilityAI
         private static bool PlayerAllowed(Pawn pawn, AIAbility a)
         {
             return AbilityAIAutocast.ModeFor(pawn, a.Def) != AbilityAIAutocastMode.Off && !a.PlayerAutocastElsewhere
-                && AbilityAIHooks.NotVetoed(pawn, a);
+                && AbilityAIHooks.NotVetoed(pawn, a) && !AbilityAIAnimalTraining.Blocks(pawn, a.Def);
         }
 
         /// <summary>Whether this mod is the one that decides when this pawn casts this ability: the AI is on, the
@@ -1937,7 +1937,9 @@ namespace AbilityAI
             // cheap test)
             if (AbilityAISettings.PlayerAutocast && pawn.Faction != null && pawn.Faction.IsPlayer && !pawn.IsPrisoner
                 && !pawn.InMentalState)
-                return HasWorker(ability.def, PlayerSet.All) && AbilityAIHooks.NotVetoed(pawn, ability);
+                // An animal that hasn't learned its abilities keeps the game's own use of them
+                return HasWorker(ability.def, PlayerSet.All) && AbilityAIHooks.NotVetoed(pawn, ability)
+                    && !AbilityAIAnimalTraining.Blocks(pawn, ability.def);
             return Handles(pawn, ability);
         }
 
@@ -3165,6 +3167,9 @@ namespace AbilityAI
         /// <summary>A pawn on Search and Destroy may cast while that mod walks it toward enemies or has it attacking
         /// (AbilityAISearchAndDestroy).</summary>
         public static bool SearchAndDestroyCasts = true;
+        /// <summary>A tame animal autocasts only once it has learned the "abilities" trainable
+        /// (AbilityAIAnimalTraining).</summary>
+        public static bool AnimalTraining = true;
         /// <summary>Better Autocasting for VPE decides the colonists' psycasts both mods have rules for (default: Ability
         /// AI does).</summary>
         public static bool BetterAutocastOwns;
@@ -3332,6 +3337,7 @@ namespace AbilityAI
             Scribe_Values.Look(ref ChargeGapClose, "abilityAI_chargeGapClose", true);
             Scribe_Values.Look(ref PerspectiveShiftOff, "abilityAI_perspectiveShiftOff", true);
             Scribe_Values.Look(ref SearchAndDestroyCasts, "abilityAI_searchAndDestroyCasts", true);
+            Scribe_Values.Look(ref AnimalTraining, "abilityAI_animalTraining", true);
             Scribe_Values.Look(ref BetterAutocastOwns, "abilityAI_betterAutocastOwns", false);
             Scribe_Values.Look(ref RecastTrackNewCasts, "abilityAI_recastTrackNewCasts", true);
             Scribe_Values.Look(ref RecastAt, "abilityAI_recastAt", DefaultRecastAt);

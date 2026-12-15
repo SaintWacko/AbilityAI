@@ -1687,7 +1687,8 @@ namespace AbilityAI
     ///   minBleedRate per day): AbilityAIUtility.HealthWant.
     /// A self-cast ability looks at the caster only. Any other looks at the caster (when it can target itself) and
     /// the allies in reach, downed ones too for health rules, skipping anyone with the ability's hediff (health rules,
-    /// or one the extension names). Worst off first, the caster x1.5, divided by distance over reach.
+    /// or one the extension names), and with targetHasHediff anyone without that one (or immune to it). Worst off
+    /// first, the caster x1.5, divided by distance over reach.
     /// Cost: one need lookup self-cast; otherwise a pawns, and for Disease and MissingParts a cached hediff read each.
     /// </summary>
     public class AbilityAIWorker_Recovery : AbilityAIWorker

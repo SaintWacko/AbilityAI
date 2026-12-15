@@ -154,6 +154,14 @@ For an effect comp that checks its conditions only in `Apply` (posts a message, 
 
 `preference` is for an effect whose outcome is a gamble on the target: how likely a cast at a target `allowsTarget` passed is to be worth it, 0 to 1 (clamped; 0 drops the target). Workers that rank by it try the best first, ahead of distance; today that is Downed hostile, and the other workers ignore it. Alpha Genes' Gene syphon uses it: the comp takes a random gene from the target, so targets rank by the share of their genes that would be new and useful to the caster. Same cost and throwing rules as the other two.
 
+### Abilities that are used up
+
+```csharp
+AbilityAIInfo.RegisterSingleUse(Type compPropsType);
+```
+
+For a comp properties type whose effect takes the ability away once cast. An ability carrying one counts as single-use: the Start mode setting never puts it on autocast, its tooltip says it is gone once cast, and other factions cast it only with the single-use setting on. Exact type, by `Type` so a compat class can register it by name. Ability AI's VRE Sanguophage support (`SanguophageCompat.cs`) registers the deathrest extender's single-use comp this way.
+
 ## Your own fallback AI
 
 ```csharp

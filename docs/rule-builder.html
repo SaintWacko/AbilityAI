@@ -121,13 +121,13 @@ const ENUMS = {
   requires: ["None", "Melee", "Ranged"],
   modes: ["GapClose", "Escape"],
   skipMode: ["Repel", "Rescue", "Escape"],
-  feedOn: ["DownedEnemies", "Prisoners", "Colony"],
+  feedOn: ["DownedEnemies", "Prisoners", "Colony", "Corpses", "Animals"],
   kinds: ["Humanlike", "Animal", "Mechanoid", "Other", "Turret", "Shielded", "Psycaster", "Insect"],
   corpseKinds: ["Humanlike", "Animal", "Mechanoid", "Other"],
   npcGate: ["InstantKill", "Maiming", "BaseWrecking"],
   health: ["Injured", "Disease", "MissingParts", "Bleeding"],
   zoneTarget: ["QualityItems", "Damaged", "Rechargeable", "PowerConsumers", "Unfinished", "HumanlikeCorpses", "Prisoners",
-    "ConsumableCorpses", "LowMood", "Inspirable", "ColonistsWithout", "Visitors", "LeechHosts"],
+    "ConsumableCorpses", "LowMood", "Inspirable", "ColonistsWithout", "Visitors", "LeechHosts", "BloodFilth"],
   spotKind: ["Crops", "Trees"],
   linkSafe: ["Targets", "Enemies", "NonHostile"],
   threatValue: ["None", "All", "Melee"],
@@ -279,8 +279,8 @@ const FIELDS = [
     doc: "Leave out pawns the cast would be wasted on: already stunned (by a stunning ability), already have its hediff, already in a mental state (one that gives one), no psychic sensitivity (a psycast). Turn off when the damage makes a stunned pawn still worth hitting." },
   { n: "targetPart", t: "def", d: null, w: HOSTILE, defType: "BodyPartDef",
     doc: "Only pawns with at least one part of this def left, for an ability that works on that part alone (Alpha Animals' Destroy eyes: Eye, Leg skip: Leg). A pawn with all of them gone is skipped, and so is a body that has none (a mech has no Eye)." },
-  { n: "targetHasHediff", t: "def", d: null, w: HOSTILE, defType: "HediffDef",
-    doc: "Only pawns carrying this hediff, for an ability that pays off on a mark another cast left (Archon's Psychic throw detonates a warped pawn). Turrets are skipped. Target hostile's grouping still counts every enemy near the target; area workers count only marked pawns." },
+  { n: "targetHasHediff", t: "def", d: null, w: HOSTILE.concat(["Recovery"]), defType: "HediffDef",
+    doc: "Only pawns carrying this hediff, for an ability that pays off on a mark another cast left (Archon's Psychic throw detonates a warped pawn). Turrets are skipped. Target hostile's grouping still counts every enemy near the target; area workers count only marked pawns. Recovery: the one condition the ability treats (VRE's Filter infection: WoundInfection); one the pawn is immune to doesn't count." },
   { n: "approachDistance", t: "float", d: "0", w: APPROACH,
     doc: "How far past the ability's range the caster walks to cast it in combat, when nothing is in range now. 0 = never. Ranged casters only. AoE friendly: self-cast abilities only, walking toward allies." },
   { n: "meleeOnly", t: "bool", d: "false", w: ["TargetHostile"],
@@ -358,13 +358,15 @@ const FIELDS = [
   { n: "coneWidth", t: "float", d: "-1", w: ["ConeHostile", "BeamHostile"],
     doc: "Cone: width at the far end. Beam: width all along (at least 1.5), the margin kept clear of allies. Unset reads it from the effects, else 1 (a line)." },
   { n: "feedOn", t: "enum:feedOn", d: null, w: ["Bloodfeed"],
-    doc: "Whom this rule feeds on (unset reads as DownedEnemies). DownedEnemies whenever there's room for the bite; Prisoners and Colony once the caster's hemogen is under its target." },
+    doc: "Whom this rule feeds on (unset reads as DownedEnemies). DownedEnemies whenever there's room for the bite; Prisoners and Colony once the caster's hemogen is under its target. Corpses and Animals are VRE Sanguophage's Corpsefeed and Animalfeed, also once the hemogen is under the target." },
   { n: "walkUp", t: "bool", d: "false", w: ["DownedHostile", "TargetHostile", "TargetFriendly", "Defensive", "Recovery", "Rescue", "Calm", "Interrupt", "Firefighting", "Bloodfeed"],
     doc: "For a vanilla ability whose plain verb reaches only the next cell (range 1.9): the cast walks up to the target first, as a touch ability's does, and the reach is maxRange (default 20). Any rule on the ability turns it on for the whole ability. Only the single-target workers read the reach." },
   { n: "recastThing", t: "def", d: null, w: ["Recast"], defType: "ThingDef",
     doc: "The thing the ability leaves behind that the colonists keep up. Its class must hold comps (ThingWithComps)." },
   { n: "zoneTarget", t: "enum:zoneTarget", d: null, w: ["Zone"],
     doc: "What the ability is cast at. Each kind has its own filter and settings; see the guide's Zone section." },
+  { n: "thought", t: "def", d: null, w: ["Zone"], defType: "ThoughtDef",
+    doc: "LowMood and ColonistsWithout: skip pawns with this memory, for a cast whose effect is a thought rather than a hediff (VRE's Ecstasy). Takes the place of hediff for those two." },
   { n: "sensitivityAbove", t: "float", d: "-1", w: ["Zone"],
     doc: "Only casters whose psychic sensitivity is above this, for an ability that does nothing below it." },
   { n: "spotKind", t: "enum:spotKind", d: null, w: ["Spot"],
@@ -857,7 +859,8 @@ function ruleChecks(rule, fields) {
   if (bool(fields, "casterLeaves") && !bool(fields, "avoidAllies")) out.push("casterLeaves does nothing without avoidAllies");
   if (bool(fields, "fireDanger") && bool(fields, "avoidFireDanger")) out.push("fireDanger and avoidFireDanger together leave no ally to target");
   if (w === "ShedHeat" && !bool(fields, "heatVent")) out.push("a Shed heat rule without heatVent would be cast whenever the caster has heat to shed");
-  if (w === "Zone" && ["LowMood", "ColonistsWithout", "LeechHosts"].includes(fields.zoneTarget) && !has(fields, "hediff"))
+  if (w === "Zone" && ["LowMood", "ColonistsWithout", "LeechHosts"].includes(fields.zoneTarget) && !has(fields, "hediff")
+      && !(fields.zoneTarget !== "LeechHosts" && has(fields, "thought")))
     out.push(`a ${fields.zoneTarget} Zone rule needs the hediff its cast gives the target`);
   if (w === "Spot" && has(fields, "spotRadius") && !(num(fields, "spotRadius") > 0)) out.push("spotRadius must be above 0");
   return out;

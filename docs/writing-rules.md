@@ -501,6 +501,7 @@ Get the caster or an ally back to strength: a need running low, a health conditi
 | `needThreshold` | 0.3 | Cast when the need is below this (0 to 1). |
 | `healthThreshold` | 0.5 | For `Injured`. |
 | `minBleedRate` | 0 | For `Bleeding`, per day (1 = 100%). |
+| `targetHasHediff` | | Only pawns carrying this hediff, for an ability that treats one condition alone (VRE Sanguophage's Filter infection: `WoundInfection`). One the pawn is already immune to doesn't count. |
 
 ```xml
 <!-- Biotech's Coagulate (Patches/AbilityAI_Biotech.xml): in a fight too, which Recovery doesn't do by default -->
@@ -663,11 +664,11 @@ Self-cast a projectile barrier (VPE's Guardian Skipbarrier) once enough ranged e
 
 #### Bloodfeed
 
-A sanguophage's bite. One rule per `feedOn`, tried by priority. Never a bite that would kill, a pawn in a mental state, or one with a standing enemy within 15 tiles. The shipped rules turn Bloodfeed off for other factions with an `npc` block. Out of combat only.
+A sanguophage's bite: vanilla's Bloodfeed, and VRE Sanguophage's Sanguofeed, Corpsefeed and Animalfeed (their comps are known to the worker through Ability AI's own compat class). One rule per `feedOn`, tried by priority. Never a bite that would kill a pawn (except a wild animal, below), a pawn in a mental state, or one with a standing enemy within 15 tiles. Sanguofeed only takes hemogenic pawns with 10% hemogen or more, and a faction-mate only while it keeps its own hemogen target after the bite. `Animals` ranks tame animals of races that never turn manhunter on a bite whose bite leaves them out of danger first, then wild ones that never turn and survive, then wild ones the bite kills outright, then wild ones whose chance to turn is no more than the Animalfeed setting, lowest first; within each, the most hemogen first, then the nearest. The shipped rules turn Bloodfeed off for other factions with an `npc` block. Out of combat only.
 
 | Field | Default | What it does |
 |---|---|---|
-| `feedOn` | DownedEnemies | Whom the rule feeds on. Always set it. `DownedEnemies` (downed hostile humanlikes and wild men) whenever there is room for the bite's hemogen; `Prisoners` (the colony's, for the player's own casters only) and `Colony` (the caster's faction-mates) once the caster's hemogen is under the target its owner set. |
+| `feedOn` | DownedEnemies | Whom the rule feeds on. Always set it. `DownedEnemies` (downed hostile humanlikes and wild men) whenever there is room for the bite's hemogen; `Prisoners` (the colony's, for the player's own casters only) and `Colony` (the caster's faction-mates) once the caster's hemogen is under the target its owner set. `Corpses` (humanlike corpses of strangers and enemies) and `Animals` (tame animals of races that never turn manhunter, then wild ones; see below) are for VRE Sanguophage's Corpsefeed and Animalfeed, also once the hemogen is under the target. A rule whose `feedOn` doesn't fit its ability's bite finds nothing. |
 | `maxRange` | 20 | How far to look. The bite is a touch ability, so an undrafted player pawn walks as far as the player's setting instead, as for Calm. |
 
 ```xml
@@ -769,7 +770,8 @@ Colonists cast it on what a zone the player paints holds, or on colony pawns tha
 | Field | Default | What it does |
 |---|---|---|
 | `zoneTarget` | | Required: what to cast at (below). |
-| `hediff` | read | What the cast gives. Required for `LowMood`, `ColonistsWithout` and `LeechHosts`. |
+| `hediff` | read | What the cast gives. Required for `LowMood`, `ColonistsWithout` and `LeechHosts` (the first two take `thought` instead). |
+| `thought` | | `LowMood` and `ColonistsWithout`: a ThoughtDef; pawns with this memory are skipped, for a cast whose effect is a thought (VRE Sanguophage's Ecstasy: `VRE_EcstasyMood`). |
 | `sensitivityAbove` | any | Only casters whose psychic sensitivity is above this (VPE's Mend restores nothing at 100% or below). |
 
 `unlessCasterHas` from the common fields keeps a caster from casting again while it has that hediff (Brain Leech keeps one leech per caster).
@@ -791,6 +793,7 @@ Colonists cast it on what a zone the player paints holds, or on colony pawns tha
 | `ColonistsWithout` | Colony pawns without `hediff`. No zone; needs `hediff`. |
 | `Visitors` | Non-hostile pawns of factions below the goodwill setting (Word of Alliance). No zone. |
 | `LeechHosts` | Prisoners (and slaves, by setting) without `hediff`. No zone; needs `hediff`. |
+| `BloodFilth` | Pools of blood in the home area, in heaps, by a touch cast at a cell (VRE Sanguophage's Hemosmosis): the cell with the most in reach of `radius`, at least the Hemosmosis setting, while the caster has room for a hundredth of hemogen per pool. No zone. |
 
 ```xml
 <!-- VPE's Mend (Patches/AbilityAI_VPE_Zones.xml) -->

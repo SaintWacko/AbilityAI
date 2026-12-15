@@ -38,8 +38,8 @@ namespace AbilityAI
         /// <summary>The same corpses as HumanlikeCorpses, consumed in heaps by a self-cast area (Consume Bodies): the
         /// caster walks to the cell with the most of them in reach (AbilityAIZoneWork.TryFindConsumeCell).</summary>
         ConsumableCorpses,
-        /// <summary>The colony's pawns, awake and below the "Word of Joy below" mood, without the rule's hediff (Joyfuzz).
-        /// No zone.</summary>
+        /// <summary>The colony's pawns, awake and below the "Word of Joy below" mood, without the rule's hediff (Joyfuzz)
+        /// or thought (VRE's Ecstasy). No zone.</summary>
         LowMood,
         /// <summary>The colony's pawns, awake, not inspired and able to be (Word of Inspiration). No zone.</summary>
         Inspirable,

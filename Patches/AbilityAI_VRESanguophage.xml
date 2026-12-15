@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ability AI rules for Vanilla Races Expanded - Sanguophage's gene abilities and the single-use copies its deathrest
+     extender hands out (the same defName with _SingleUse, the same rules). Only applied when VRE Sanguophage is
+     active; each rule sits in its own PatchOperationConditional. Source/AbilityAI/SanguophageCompat.cs tells the
+     Bloodfeed worker about its three feeding bites, keeps heart crush to pawns it kills (body size 2 or less), and marks
+     the single-use copies as single-use (Start mode leaves them off; their tooltip says they go once cast).
+     Feeding (Animalfeed, Corpsefeed, Sanguofeed) is never done by other factions, as for vanilla's Bloodfeed.
+     Left out on purpose: Resurrect (90% hemogen and a two-year cooldown: which corpse is worth it is the player's
+     call). -->
+<Patch>
+  <Operation Class="PatchOperationFindMod">
+    <mods>
+      <li>Vanilla Races Expanded - Sanguophage</li>
+    </mods>
+    <match Class="PatchOperationSequence">
+      <operations>
+
+        <!-- Animalfeed: the caster's tame animals of races that never turn manhunter on a bite, when it leaves them out of
+             danger; then wild animals that never turn and survive it, wild animals it kills outright, and wild animals
+             whose chance to turn is no more than the mod setting (Your pawns), the lowest first. Most hemogen first
+             (bigger animals give more and lose less blood), then the nearest. Once the caster's hemogen is under its
+             target. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_AnimalFeed"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_AnimalFeed"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Bloodfeed</workerClass>
+                <priority>1</priority>
+                <feedOn>Animals</feedOn>
+                <maxRange>8</maxRange>
+                <npc><enabled>false</enabled></npc>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Corpsefeed: humanlike corpses of enemies and strangers, never the colony's own dead or a friendly faction's
+             (the bite destroys the corpse). Once the caster's hemogen is under its target. Ahead of the other feeds:
+             it costs nobody anything. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_CorpseFeed"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_CorpseFeed"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Bloodfeed</workerClass>
+                <priority>2</priority>
+                <feedOn>Corpses</feedOn>
+                <maxRange>8</maxRange>
+                <npc><enabled>false</enabled></npc>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Sanguofeed, as Bloodfeed but on other sanguophages with 10% hemogen or more: downed enemies, then prisoners
+             (vanilla's bloodfeed interaction rule), then the colony's own, last and only while they keep their own
+             hemogen target after the bite (it costs them 20% hemogen on top of what it moves across, and a bad
+             memory). -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_SanguoFeed"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_SanguoFeed"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Bloodfeed</workerClass>
+                <priority>3</priority>
+                <feedOn>DownedEnemies</feedOn>
+                <maxRange>8</maxRange>
+                <npc><enabled>false</enabled></npc>
+              </li>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Bloodfeed</workerClass>
+                <priority>2</priority>
+                <feedOn>Prisoners</feedOn>
+                <maxRange>8</maxRange>
+                <npc><enabled>false</enabled></npc>
+              </li>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Bloodfeed</workerClass>
+                <priority>1</priority>
+                <feedOn>Colony</feedOn>
+                <maxRange>8</maxRange>
+                <npc><enabled>false</enabled></npc>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Coagulate (the single-use copy; vanilla's own is in the Biotech file): as vanilla's. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_Coagulate_SingleUse"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_Coagulate_SingleUse"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Recovery</workerClass>
+                <priority>6</priority>
+                <combat>Any</combat>
+                <health>Bleeding</health>
+                <minBleedRate>0.3</minBleedRate>
+                <maxRange>12</maxRange>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Piercing spine (the single-use copy): as vanilla's. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_PiercingSpine_SingleUse"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_PiercingSpine_SingleUse"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>3</priority>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Acid spray (the single-use copy): as vanilla's. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_AcidSpray_SingleUse"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_AcidSpray_SingleUse"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_AoEHostile</workerClass>
+                <priority>4</priority>
+                <avoidAllies>true</avoidAllies>
+                <avoidBuildings>true</avoidBuildings>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Toxic cloud: tox gas 5.9 tiles round the caster, which stands in it, as the tox pack. Two or more enemies
+             inside and nobody of the caster's side. A minute's cooldown. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_ToxicCloud"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_ToxicCloud"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_AoEHostileSelf</workerClass>
+                <priority>4</priority>
+                <radius>5.9</radius>
+                <minTargets>2</minTargets>
+                <avoidAllies>true</avoidAllies>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- VRE_ToxicCloud's single-use copy, the same rules. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_ToxicCloud_SingleUse"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_ToxicCloud_SingleUse"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_AoEHostileSelf</workerClass>
+                <priority>4</priority>
+                <radius>5.9</radius>
+                <minTargets>2</minTargets>
+                <avoidAllies>true</avoidAllies>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Viscous goo: a spray that stuns and leaves goo that slows anyone crossing it. Two or more enemies, nobody of the
+             caster's side. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_ViscuousGoo"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_ViscuousGoo"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_AoEHostile</workerClass>
+                <priority>4</priority>
+                <minTargets>2</minTargets>
+                <avoidAllies>true</avoidAllies>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- VRE_ViscuousGoo's single-use copy, the same rules. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_ViscuousGoo_SingleUse"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_ViscuousGoo_SingleUse"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_AoEHostile</workerClass>
+                <priority>4</priority>
+                <minTargets>2</minTargets>
+                <avoidAllies>true</avoidAllies>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Heart crush: a touch that kills a pawn with a heart of body size 2 or less (SanguophageCompat; a bigger one
+             is only hurt). The most dangerous enemy within 6 tiles; the caster walks up. Other factions only with the
+             instant-kill setting. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_HeartCrush"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_HeartCrush"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>5</priority>
+                <maxRange>6</maxRange>
+                <targetPart>Heart</targetPart>
+                <exclusive>true</exclusive>
+                <npcGate>InstantKill</npcGate>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- VRE_HeartCrush's single-use copy, the same rules. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_HeartCrush_SingleUse"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_HeartCrush_SingleUse"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_TargetHostile</workerClass>
+                <priority>5</priority>
+                <maxRange>6</maxRange>
+                <targetPart>Heart</targetPart>
+                <exclusive>true</exclusive>
+                <npcGate>InstantKill</npcGate>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Filter infection: takes 0.3 off the worst wound infection. Anyone of the caster's side, animals too, with a
+             wound infection they aren't yet immune to, within 12 tiles (the caster walks up). 20% hemogen. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_FilterInfection"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_FilterInfection"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Recovery</workerClass>
+                <priority>5</priority>
+                <health>Disease</health>
+                <targetHasHediff>WoundInfection</targetHasHediff>
+                <maxRange>12</maxRange>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- VRE_FilterInfection's single-use copy, the same rules. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_FilterInfection_SingleUse"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_FilterInfection_SingleUse"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Recovery</workerClass>
+                <priority>5</priority>
+                <health>Disease</health>
+                <targetHasHediff>WoundInfection</targetHasHediff>
+                <maxRange>12</maxRange>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Ecstasy: a day of +20 mood, and +50 opinion of the caster. As Word of joy: colonists heading below the zone
+             casting mood setting, awake, not feeling it already. 10% hemogen a touch. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_Ecstasy"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_Ecstasy"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Zone</workerClass>
+                <zoneTarget>LowMood</zoneTarget>
+                <thought>VRE_EcstasyMood</thought>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- VRE_Ecstasy's single-use copy, the same rules. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_Ecstasy_SingleUse"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_Ecstasy_SingleUse"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Zone</workerClass>
+                <zoneTarget>LowMood</zoneTarget>
+                <thought>VRE_EcstasyMood</thought>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- Hemosmosis: every pool of blood within 5.9 tiles of the touched cell becomes 1% hemogen. Zone work with no
+             zone: the spot with the most pools in the home area in reach, at least the zone casting setting, while the
+             caster has room for them. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_Hemosmosis"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_Hemosmosis"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Zone</workerClass>
+                <zoneTarget>BloodFilth</zoneTarget>
+                <radius>5.9</radius>
+              </li>
+            </value>
+          </match>
+        </li>
+
+        <!-- VRE_Hemosmosis's single-use copy, the same rules. -->
+        <li Class="PatchOperationConditional">
+          <xpath>Defs/AbilityDef[defName="VRE_Hemosmosis_SingleUse"]</xpath>
+          <match Class="PatchOperationAddModExtension">
+            <xpath>Defs/AbilityDef[defName="VRE_Hemosmosis_SingleUse"]</xpath>
+            <value>
+              <li Class="AbilityAI.AbilityAIExtension">
+                <workerClass>AbilityAI.AbilityAIWorker_Zone</workerClass>
+                <zoneTarget>BloodFilth</zoneTarget>
+                <radius>5.9</radius>
+              </li>
+            </value>
+          </match>
+        </li>
+      </operations>
+    </match>
+  </Operation>
+</Patch>

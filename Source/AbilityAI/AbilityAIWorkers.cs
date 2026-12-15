@@ -1753,6 +1753,16 @@ namespace AbilityAI
             }
         }
 
+        // targetHasHediff on a Recovery rule names the one condition the ability treats (VRE's Filter infection: wound
+        // infections only); one the pawn is already immune to heals by itself
+        private static bool TreatableHas(Pawn p, HediffDef def)
+        {
+            var found = p.health?.hediffSet?.GetFirstHediffOfDef(def);
+            if (found == null) return false;
+            var immunity = found.TryGetComp<HediffComp_Immunizable>();
+            return immunity == null || !immunity.FullyImmune;
+        }
+
         private HediffDef SkipHediff(AIAbility ability) =>
             ext.health != AbilityAIHealth.None || ext.hediff != null ? AbilityAIUtility.Hediff(ability, ext) : null;
 
@@ -1768,6 +1778,7 @@ namespace AbilityAI
         {
             urgency = 0f;
             if (!AbilityAIUtility.Fits(ext, p) || AbilityAIUtility.Has(p, hediff)) return 0f;
+            if (ext.targetHasHediff != null && !TreatableHas(p, ext.targetHasHediff)) return 0f;
             float want = 0f;
             if (ext.need != null || ext.health == AbilityAIHealth.None)
             {

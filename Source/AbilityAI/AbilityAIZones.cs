@@ -50,6 +50,10 @@ namespace AbilityAI
         Visitors,
         /// <summary>The colony's prisoners (and slaves, by setting) without the rule's hediff (Brain Leech). No zone.</summary>
         LeechHosts,
+        /// <summary>Pools of blood in the home area, taken in heaps by a touch cast at a cell (VRE Sanguophage's Hemosmosis,
+        /// which turns each into hemogen): the caster walks to the cell with the most of them in reach, at least the
+        /// setting's minimum, and only with room for that much hemogen (AbilityAIZoneWork.TryGiveBloodJob). No zone.</summary>
+        BloodFilth,
     }
 
     /// <summary>Zone: casts the ability on what its zone holds (zoneTarget). Not run by the driver: zone casting is
@@ -102,7 +106,7 @@ namespace AbilityAI
         /// <summary>Some rule casts at this kind: its setting is shown.</summary>
         internal static bool Uses(AbilityAIZoneTarget kind) => kindsUsed[(int)kind];
 
-        internal static bool NeedsZone(AbilityAIZoneTarget kind) => !TargetsPawns(kind);
+        internal static bool NeedsZone(AbilityAIZoneTarget kind) => !TargetsPawns(kind) && kind != AbilityAIZoneTarget.BloodFilth;
 
         // Kinds whose targets are pawns found on the map rather than things in a painted zone
         internal static bool TargetsPawns(AbilityAIZoneTarget kind) =>
@@ -155,13 +159,14 @@ namespace AbilityAI
 
         /// <summary>The kind's own rule for a thing, from the Zone casting settings. Read when the zone's target list is
         /// built and again for the target a colonist is about to take, since the list is up to 250 ticks old.</summary>
-        internal static bool Wants(AbilityAIExtension rule, Thing t) => Wants(rule.zoneTarget, rule.hediff, t);
+        internal static bool Wants(AbilityAIExtension rule, Thing t) => Wants(rule.zoneTarget, rule, t);
 
         internal static bool Wants(AbilityAIZoneTarget kind, Thing t) => Wants(kind, null, t);
 
-        private static bool Wants(AbilityAIZoneTarget kind, HediffDef hediff, Thing t)
+        private static bool Wants(AbilityAIZoneTarget kind, AbilityAIExtension rule, Thing t)
         {
             if (t == null || t.Destroyed || !t.Spawned) return false;
+            HediffDef hediff = rule?.hediff;
             switch (kind)
             {
                 case AbilityAIZoneTarget.QualityItems:
@@ -237,7 +242,8 @@ namespace AbilityAI
                 {
                     // Awake: VEF's social-interaction check refuses a sleeper, as for Word of Trust. The mood it is
                     // heading for, not where it stands now, so a pawn already recovering isn't fuzzed for five days.
-                    if (!(t is Pawn p) || !OfColony(p) || p.Downed || p.InMentalState || !p.Awake() || AbilityAIUtility.Has(p, hediff)) return false;
+                    if (!(t is Pawn p) || !OfColony(p) || p.Downed || p.InMentalState || !p.Awake() || AbilityAIUtility.Has(p, hediff)
+                        || HasMemory(p, rule?.thought)) return false;
                     var mood = p.needs?.mood;
                     return mood != null && mood.CurInstantLevelPercentage < AbilityAISettings.ZoneJoyBelowMood;
                 }
@@ -252,7 +258,7 @@ namespace AbilityAI
                 }
                 case AbilityAIZoneTarget.ColonistsWithout:
                 {
-                    return t is Pawn p && OfColony(p) && !p.Downed && !p.InMentalState && !AbilityAIUtility.Has(p, hediff);
+                    return t is Pawn p && OfColony(p) && !p.Downed && !p.InMentalState && !AbilityAIUtility.Has(p, hediff) && !HasMemory(p, rule?.thought);
                 }
                 case AbilityAIZoneTarget.Visitors:
                 {
@@ -270,9 +276,25 @@ namespace AbilityAI
                     if (p.IsPrisonerOfColony) return AbilityAISettings.ZoneLeechPrisoners;
                     return p.IsSlaveOfColony && AbilityAISettings.ZoneLeechSlaves;
                 }
+                case AbilityAIZoneTarget.BloodFilth:
+                    return t.def == ThingDefOf.Filth_Blood && t.Map.areaManager.Home[t.Position];
                 default: return false;
             }
         }
+
+        private static bool HasMemory(Pawn p, ThoughtDef thought) =>
+            thought != null && p.needs?.mood?.thoughts?.memories?.GetFirstMemoryOfDef(thought) != null;
+
+        /// <summary>Hemosmosis: the caster's hemogen, if it has room for at least the setting's pools of blood (a hundredth
+        /// each).</summary>
+        internal static Gene_Hemogen HemogenWithRoom(Pawn pawn, int pools)
+        {
+            var gene = pawn.genes?.GetFirstGeneOfType<Gene_Hemogen>();
+            return gene != null && gene.Active && gene.Max - gene.Value >= pools * BloodPerPool - 0.0001f ? gene : null;
+        }
+
+        // What VRE's Hemosmosis turns one pool of blood into
+        internal const float BloodPerPool = 0.01f;
 
         // The colony's free pawns, and its slaves while the Words setting lets them in
         private static bool OfColony(Pawn p)
@@ -295,6 +317,8 @@ namespace AbilityAI
                     return pawn.ageTracker != null && pawn.ageTracker.AgeBiologicalYearsFloat + 1f <= AbilityAISettings.ZoneTimeskipMaxAge;
                 case AbilityAIZoneTarget.HumanlikeCorpses:
                     return !AbilityAISettings.ZoneEnthrallOnlyWithEnemies || GenHostility.AnyHostileActiveThreatToPlayer(pawn.Map);
+                case AbilityAIZoneTarget.BloodFilth:
+                    return HemogenWithRoom(pawn, AbilityAISettings.ZoneHemosmosisMinFilth) != null;
                 default: return true;
             }
         }
@@ -304,7 +328,11 @@ namespace AbilityAI
         {
             var rule = AbilityAISettings.ZoneCasting ? RuleOf(abilityDef) : null;
             if (rule == null) return null;
-            string hint = ("AAI_Zone_Hint_" + rule.zoneTarget).Translate();
+            // A kind's hint names its usual ability's effect (Word of Joy's joyfuzz); another ability on the same kind
+            // can bring its own line, keyed by its defName
+            string key = "AAI_Zone_Hint_" + rule.zoneTarget;
+            string own = key + "_" + abilityDef.defName;
+            string hint = own.CanTranslate() ? own.Translate() : key.Translate();
             string blocked = pawn == null ? null : CasterBlockedReason(rule, pawn);
             return blocked == null ? hint : hint + " " + blocked;
         }
@@ -507,6 +535,13 @@ namespace AbilityAI
                 }
                 return t.things;
             }
+            if (kind == AbilityAIZoneTarget.BloodFilth)
+            {
+                var pools = map.listerThings.ThingsOfDef(ThingDefOf.Filth_Blood);
+                for (int i = 0; i < pools.Count; i++)
+                    if (AbilityAIZones.Wants(rule, pools[i])) t.things.Add(pools[i]);
+                return t.things;
+            }
             var zone = ZoneFor(def, false);
             if (zone == null || zone.CellCount == 0) return t.things;
             var cells = zone.Cells;
@@ -544,7 +579,8 @@ namespace AbilityAI
                 var rule = AbilityAIZones.RuleOf(defs[i]);
                 if (rule == null) continue;
                 if (AbilityAIZones.NeedsZone(rule.zoneTarget) && !HasCells(defs[i])) continue;
-                int need = rule.zoneTarget == AbilityAIZoneTarget.ConsumableCorpses ? AbilityAISettings.ZoneConsumeMinCorpses : 1;
+                int need = rule.zoneTarget == AbilityAIZoneTarget.ConsumableCorpses ? AbilityAISettings.ZoneConsumeMinCorpses
+                    : rule.zoneTarget == AbilityAIZoneTarget.BloodFilth ? AbilityAISettings.ZoneHemosmosisMinFilth : 1;
                 if (TargetsFor(defs[i], rule, tick).Count >= need) return true;
             }
             return false;

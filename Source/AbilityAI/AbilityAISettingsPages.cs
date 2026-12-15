@@ -210,6 +210,7 @@ namespace AbilityAI
                     ReturnToCover = false;
                     StartMode = AbilityAIAutocastMode.Off;
                     AnimalTraining = true;
+                    AnimalfeedMaxRevenge = DefaultAnimalfeedMaxRevenge;
                     AutocastMarker.ClearCache();
                     break;
                 case Page.Undrafted:
@@ -227,6 +228,7 @@ namespace AbilityAI
                     ZoneTimeskipMaxAge = DefaultZoneTimeskipMaxAge;
                     ZoneEnthrallOnlyWithEnemies = true;
                     ZoneConsumeMinCorpses = DefaultZoneConsumeMinCorpses;
+                    ZoneHemosmosisMinFilth = DefaultZoneHemosmosisMinFilth;
                     ZoneJoyBelowMood = DefaultZoneJoyBelowMood;
                     ZoneWordsOnSlaves = ZoneLeechPrisoners = true;
                     ZoneLeechSlaves = false;
@@ -447,6 +449,9 @@ namespace AbilityAI
             }
             if (AbilityAIGather.Any)
                 Check(list, "AAI_GatherWait", ref GatherWaitPlayer, "AAI_GatherWaitPlayer_Tip");
+            if (AbilityAIWorker_Bloodfeed.FeedsOnAnimals)
+                AnimalfeedMaxRevenge = Mathf.Round(Slider(list, "AAI_AnimalfeedMaxRevenge",
+                    "AAI_AnimalfeedMaxRevenge".Translate(Mathf.RoundToInt(AnimalfeedMaxRevenge * 100f)), AnimalfeedMaxRevenge, 0f, 1f) * 20f) / 20f;
             Section(list, "AAI_ReturnTo", "AAI_ReturnTo_Tip");
             In(list);
             if (Radio(list, "AAI_ReturnTo_Original", !ReturnToCover)) ReturnToCover = false;
@@ -493,6 +498,9 @@ namespace AbilityAI
             if (AbilityAIZones.Uses(AbilityAIZoneTarget.ConsumableCorpses))
                 ZoneConsumeMinCorpses = Mathf.RoundToInt(Slider(list, "AAI_ZoneConsumeMinCorpses",
                     "AAI_ZoneConsumeMinCorpses".Translate(ZoneConsumeMinCorpses), ZoneConsumeMinCorpses, 1f, 20f));
+            if (AbilityAIZones.Uses(AbilityAIZoneTarget.BloodFilth))
+                ZoneHemosmosisMinFilth = Mathf.RoundToInt(Slider(list, "AAI_ZoneHemosmosisMinFilth",
+                    "AAI_ZoneHemosmosisMinFilth".Translate(ZoneHemosmosisMinFilth), ZoneHemosmosisMinFilth, 1f, 40f));
             if (AbilityAIZones.Uses(AbilityAIZoneTarget.LowMood))
                 ZoneJoyBelowMood = Mathf.Round(Slider(list, "AAI_ZoneJoyBelowMood",
                     "AAI_ZoneJoyBelowMood".Translate(Mathf.RoundToInt(ZoneJoyBelowMood * 100f)), ZoneJoyBelowMood, 0.05f, 0.9f) * 20f) / 20f;

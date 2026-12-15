@@ -100,10 +100,13 @@
   <AAI_NpcSingleUseItems>Other factions may use single-use gear</AAI_NpcSingleUseItems>
   <AAI_NpcSingleUseItems_Tip>Gear that is gone once its charges are spent: psychic lances, low-shield packs, turret, deadlife and hunter drone packs, orbital targeters. In the base game raiders never use most of these. Off: other factions keep them, except the low-shield pack, which the base game deploys for them on its own.</AAI_NpcSingleUseItems_Tip>
   <AAI_SingleUse_Hint>The item is used up once its charges are spent.</AAI_SingleUse_Hint>
+  <AAI_SingleUseAbility_Hint>It is gone once cast. Start mode never puts it on autocast.</AAI_SingleUseAbility_Hint>
   <!-- A worn item's second ruled verb, as the dev log and the autocast menu name it: {0} the item, {1} the verb -->
   <AAI_GearVerbLabel>{0}: {1}</AAI_GearVerbLabel>
   <AAI_Dangerous_Desc>All are off by default. Each one shows only when an installed mod has such an ability.</AAI_Dangerous_Desc>
   <AAI_GatherWaitNpcs_Tip>Other factions' pawns hold an area attack cast at a fixed spot, such as a Vanilla Psycasts Expanded Runesmith Invoke at a runecircle, while more enemies are walking into it: for at most 5 seconds, while more will be inside within 3 seconds than when the cast would land.</AAI_GatherWaitNpcs_Tip>
+  <AAI_AnimalfeedMaxRevenge>Animalfeed: wild animals up to {0}% revenge chance</AAI_AnimalfeedMaxRevenge>
+  <AAI_AnimalfeedMaxRevenge_Tip>An animal bitten by Animalfeed (VRE Sanguophage) may turn manhunter, at three times its race's harmed revenge chance, less the sanguophage's hunting stealth, and nearby animals of its kind may join it. Tame animals are bitten only if their race never turns and the bite leaves them out of danger. Wild animals come next: those that never turn, then those the bite kills, then those up to this chance, the lowest first. At 0% no wild animal that could turn is bitten.</AAI_AnimalfeedMaxRevenge_Tip>
   <AAI_AnimalTraining>Animals need training to autocast</AAI_AnimalTraining>
   <AAI_AnimalTraining_Tip>A tame animal gets the autocast menu for its abilities only once it has learned "abilities" (after guard, in the Animals tab). Until then it uses them on whatever it is fighting, as it would without Ability AI. Animals that can't learn guard, and abilities with a training of their own (such as the thrumbo roar), are not affected.</AAI_AnimalTraining_Tip>
   <AAI_ChargeGapClose>Use abilities to close with the target of a melee attack order</AAI_ChargeGapClose>
@@ -269,8 +272,13 @@
   <AAI_Zone_Hint_ColonistsWithout>On autocast, this pawn speaks it to colonists who don't have its effect yet, as Basic work.</AAI_Zone_Hint_ColonistsWithout>
   <AAI_Zone_Hint_Visitors>On autocast, this pawn speaks it to visitors and traders whose faction's goodwill is below the level in the mod settings, as Basic work.</AAI_Zone_Hint_Visitors>
   <AAI_Zone_Hint_LeechHosts>On autocast, while it leeches nobody, this pawn leeches a prisoner (or a slave, if the mod settings allow it) that nobody else leeches, as Basic work.</AAI_Zone_Hint_LeechHosts>
-  <AAI_ZoneJoyBelowMood>Word of joy: colonists heading below {0}% mood</AAI_ZoneJoyBelowMood>
-  <AAI_ZoneJoyBelowMood_Tip>Word of Joy gives five days of joyfuzz (more with high psychic sensitivity), which raises mood and lowers consciousness. It goes to colonists whose mood is heading below this share, not where it stands now, so a colonist already recovering is left alone.</AAI_ZoneJoyBelowMood_Tip>
+  <AAI_Zone_Hint_LowMood_VRE_Ecstasy>On autocast, this pawn gives it to colonists whose mood is heading below the level in the mod settings, as Basic work. Only those awake and not already feeling it.</AAI_Zone_Hint_LowMood_VRE_Ecstasy>
+  <AAI_Zone_Hint_LowMood_VRE_Ecstasy_SingleUse>On autocast, this pawn gives it to a colonist whose mood is heading below the level in the mod settings, as Basic work. Only one awake and not already feeling it.</AAI_Zone_Hint_LowMood_VRE_Ecstasy_SingleUse>
+  <AAI_Zone_Hint_BloodFilth>On autocast, this pawn draws up blood in the home area, as Basic work. Only where enough lies in reach (mod settings) and while it has room for the hemogen.</AAI_Zone_Hint_BloodFilth>
+  <AAI_ZoneHemosmosisMinFilth>Hemosmosis: at least {0} pools of blood per cast</AAI_ZoneHemosmosisMinFilth>
+  <AAI_ZoneHemosmosisMinFilth_Tip>Hemosmosis (VRE Sanguophage) turns every pool of blood within 5.9 tiles of the touched spot into a little hemogen. A sanguophage casts it only at a spot with at least this many pools of the home area in reach, and only while it has room for that much hemogen.</AAI_ZoneHemosmosisMinFilth_Tip>
+  <AAI_ZoneJoyBelowMood>Word of joy, ecstasy: colonists heading below {0}% mood</AAI_ZoneJoyBelowMood>
+  <AAI_ZoneJoyBelowMood_Tip>Word of Joy gives five days of joyfuzz (more with high psychic sensitivity), which raises mood and lowers consciousness. It goes to colonists whose mood is heading below this share, not where it stands now, so a colonist already recovering is left alone. A sanguophage's ecstasy (VRE Sanguophage) goes to the same colonists, while they don't feel it already.</AAI_ZoneJoyBelowMood_Tip>
   <AAI_ZoneWordsOnSlaves>Colony words reach slaves too</AAI_ZoneWordsOnSlaves>
   <AAI_ZoneWordsOnSlaves_Tip>On: Word of Joy, Word of Inspiration and Word of Productivity go to slaves as well as colonists. Off: colonists only.</AAI_ZoneWordsOnSlaves_Tip>
   <AAI_ZoneAllianceBelowGoodwill>Word of alliance: factions below {0} goodwill</AAI_ZoneAllianceBelowGoodwill>

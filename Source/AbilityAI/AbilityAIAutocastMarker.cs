@@ -122,6 +122,7 @@ namespace AbilityAI
             if (ability?.pawn == null || !AutocastMarker.Offers(ability)) return;
             string mode = AbilityAIAutocast.Label(AbilityAIAutocast.ModeFor(ability.pawn, ability.def), ability.def, ability.pawn);
             __result += "\n\n" + "AAI_Autocast_Hint".Translate(mode).Colorize(ColoredText.SubtleGrayColor);
+            if (AbilityAIInfo.IsSingleUse(ability.def)) __result += "\n" + "AAI_SingleUseAbility_Hint".Translate().Colorize(ColoredText.SubtleGrayColor);
             string recast = AbilityAIRecast.Hint(ability.def);
             if (recast != null) __result += "\n" + recast.Colorize(ColoredText.SubtleGrayColor);
             // Zone casting is undrafted work: without undrafted autocast it never runs

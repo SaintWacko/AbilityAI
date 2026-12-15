@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using RimWorld;
 using UnityEngine;
@@ -716,19 +717,23 @@ namespace AbilityAI
     }
 
     /// <summary>
-    /// Bloodfeed: a sanguophage's bite (vanilla's Bloodfeed), out of combat. One rule per feedOn, tried by priority:
-    /// downed enemies whenever the caster has room for the bite's hemogen, then the colony's prisoners and its own
-    /// people only once its hemogen is under the target its owner set (vanilla's ShouldConsumeHemogenNow, the same
-    /// point at which vanilla sends it to a prisoner). Never a pawn the bite would kill, counting a quarter day of its
-    /// bleeding on top (a downed raider bleeds until someone tends it), one in a mental state, or one with a standing
-    /// enemy within 15 tiles. Prisoners go through vanilla's own check (the bloodfeed interaction allowed, secure,
-    /// reachable); faction-mates must not be downed, drafted, bleeding or short of blood already, and are left alone
-    /// while the caster may take hemogen packs and one is within reach, which vanilla's own job goes for instead.
+    /// Bloodfeed: a sanguophage's bite, out of combat. One rule per feedOn, tried by priority: downed enemies whenever
+    /// the caster has room for the bite's hemogen, then the colony's prisoners and its own people only once its hemogen
+    /// is under the target its owner set (vanilla's ShouldConsumeHemogenNow, the same point at which vanilla sends it to
+    /// a prisoner). Never a pawn the bite would kill, counting two hours of its bleeding on top (a downed raider bleeds
+    /// until someone tends it), one in a mental state, or one with a standing enemy within 15 tiles. Prisoners go
+    /// through vanilla's own check (the bloodfeed interaction allowed, secure, reachable); faction-mates must not be
+    /// downed, drafted, bleeding or short of blood already, and are left alone while the caster may take hemogen packs
+    /// and one is within reach, which vanilla's own job goes for instead.
+    /// Other bites (RegisterBite: VRE Sanguophage's, through SanguophageCompat) say what they feed on: a sanguophage
+    /// bite takes the same three groups but only hemogenic pawns with 10% hemogen or more (its own refusal), and a
+    /// faction-mate only while it keeps its own hemogen target after the bite; Corpses and Animals are their bites'
+    /// own groups (AbilityAIFeedOn). A rule whose feedOn doesn't fit its ability's bite finds nothing.
     /// A touch ability: an undrafted pawn of the player's looks as far as CalmRange, like a calming word; others the
-    /// extension's reach. Nearest first.
+    /// extension's reach. Nearest first, except Animals (AbilityAIFeedOn.Animals).
     /// Cost: nothing while the caster's hemogen is high enough; otherwise one pass over the map's humanlikes, the
-    /// colony's prisoners (vanilla's reach check for those in range) or the caster's allies, each with k distance
-    /// checks for the enemy rule.
+    /// colony's prisoners (vanilla's reach check for those in range), the caster's allies, the map's corpses or its
+    /// pawns, each with k distance checks for the enemy rule.
     /// </summary>
     public class AbilityAIWorker_Bloodfeed : AbilityAIWorker
     {
@@ -741,7 +746,46 @@ namespace AbilityAI
         // refuses the 200%/d bleeders a bite would push into dying before anyone tends them.
         private const float BleedDays = 2f / 24f;
         private const int MaxPacksChecked = 5;
-        private static readonly List<TargetingUtil.Cand> cands = new List<TargetingUtil.Cand>();
+        // VRE's sanguofeed takes this from the target's hemogen on top of what the bite itself moves across
+        private const float SanguoDrain = 0.2f;
+        private const float MinDonorHemogen = 0.1f;
+
+        internal enum BiteKind : byte { None, Human, Sanguophage, Corpse, Animal }
+
+        private struct BiteInfo
+        {
+            public BiteKind kind;
+            public float hemogenGain;
+            public float bloodLoss;
+        }
+
+        private struct Cand
+        {
+            public Thing thing;
+            public int tier;
+            // Animals only: the chance to turn, and the hemogen, in whole percent so that near-equal ones fall to distance
+            public int chance;
+            public int gain;
+            public float dist;
+        }
+
+        private static readonly List<Cand> cands = new List<Cand>();
+        private static readonly Dictionary<AbilityDef, BiteInfo> bites = new Dictionary<AbilityDef, BiteInfo>();
+        private static readonly Dictionary<Type, (BiteKind kind, Func<AbilityCompProperties, float> gain, Func<AbilityCompProperties, float> loss)> biteTypes =
+            new Dictionary<Type, (BiteKind, Func<AbilityCompProperties, float>, Func<AbilityCompProperties, float>)>();
+        private static float lifeThreateningLoss = -1f;
+
+        /// <summary>Some loaded rule feeds on animals: the Animalfeed setting is shown.</summary>
+        internal static bool FeedsOnAnimals;
+
+        /// <summary>Another mod's bite comp, by its exact properties type: what it feeds on, and its hemogen gain and the
+        /// blood loss it gives (an animal bite's own loss is read from the animal's size instead).</summary>
+        internal static void RegisterBite(Type propsType, BiteKind kind, Func<AbilityCompProperties, float> gain, Func<AbilityCompProperties, float> loss)
+        {
+            if (propsType == null || kind == BiteKind.None) return;
+            biteTypes[propsType] = (kind, gain, loss);
+            bites.Clear();
+        }
 
         // As vanilla's JobGiver_GetHemogen looks for one: carried, in the inventory, or on the map unforbidden. The
         // reach check paths, so only the first few.
@@ -764,18 +808,29 @@ namespace AbilityAI
             return false;
         }
 
+        private static bool Fits(AbilityAIFeedOn feedOn, BiteKind kind)
+        {
+            switch (feedOn)
+            {
+                case AbilityAIFeedOn.Corpses: return kind == BiteKind.Corpse;
+                case AbilityAIFeedOn.Animals: return kind == BiteKind.Animal;
+                default: return kind == BiteKind.Human || kind == BiteKind.Sanguophage;
+            }
+        }
+
         public override bool TryFindTarget(AbilityAIContext ctx, AIAbility ability, out LocalTargetInfo target, out LocalTargetInfo dest)
         {
             target = dest = LocalTargetInfo.Invalid;
             Pawn pawn = ctx.pawn;
             var gene = pawn.genes?.GetFirstGeneOfType<Gene_Hemogen>();
-            var bite = Bite(ability.Def as AbilityDef);
-            if (gene == null || bite == null) return false;
+            BiteInfo bite = Bite(ability.Def as AbilityDef);
+            if (gene == null || !Fits(ext.feedOn, bite.kind)) return false;
             if (ext.feedOn == AbilityAIFeedOn.DownedEnemies ? gene.Value > gene.Max - bite.hemogenGain : !gene.ShouldConsumeHemogenNow())
                 return false;
             float range = TargetingUtil.Reach(ability, ext);
             if (AbilityAIDriver.EvaluatingPlayer && !pawn.Drafted && AbilityAIUtility.Range(ability, ext) <= 0f) range = AbilityAISettings.CalmRange;
             float maxSq = range * range;
+            bool sanguo = bite.kind == BiteKind.Sanguophage;
             cands.Clear();
             switch (ext.feedOn)
             {
@@ -786,6 +841,7 @@ namespace AbilityAI
                     {
                         Pawn p = list[i];
                         if (!p.Downed || p.Dead || p.IsPrisonerOfColony || !(p.HostileTo(pawn) || p.IsWildMan())) continue;
+                        if (sanguo && !Donor(p, MinDonorHemogen)) continue;
                         Consider(ctx, p, bite, maxSq);
                     }
                     break;
@@ -799,11 +855,18 @@ namespace AbilityAI
                         Pawn p = list[i];
                         // Vanilla's own rule for its hungry-sanguophage job, reach check last since it paths
                         if ((p.Position - pawn.Position).LengthHorizontalSquared > maxSq) continue;
+                        if (sanguo && !Donor(p, MinDonorHemogen)) continue;
                         if (Consider(ctx, p, bite, maxSq) && !JobGiver_GetHemogen.CanFeedOnPrisoner(pawn, p).Accepted)
                             cands.RemoveAt(cands.Count - 1);
                     }
                     break;
                 }
+                case AbilityAIFeedOn.Corpses:
+                    AddCorpses(ctx, maxSq);
+                    break;
+                case AbilityAIFeedOn.Animals:
+                    AddAnimals(ctx, bite, maxSq);
+                    break;
                 default:
                 {
                     // Vanilla takes a pack only when a whole one fits
@@ -813,7 +876,10 @@ namespace AbilityAI
                     for (int i = 0; i < list.Count; i++)
                     {
                         Pawn p = list[i];
-                        if (p == pawn || p.Drafted || !p.RaceProps.Humanlike || p.IsBloodfeeder()) continue;
+                        if (p == pawn || p.Drafted || !p.RaceProps.Humanlike) continue;
+                        // A sanguophage's bite takes from another's hemogen: only while that one stays above its own
+                        // target after it. Vanilla's bite refuses bloodfeeders.
+                        if (sanguo ? !Donor(p, SpareNeeded(p, bite)) : p.IsBloodfeeder()) continue;
                         var health = p.health?.hediffSet;
                         if (health == null || health.BleedRateTotal > 0f || health.HasHediff(HediffDefOf.BloodLoss)) continue;
                         Consider(ctx, p, bite, maxSq);
@@ -821,30 +887,169 @@ namespace AbilityAI
                     break;
                 }
             }
-            return TargetingUtil.FirstValid(cands, ability, out target);
+            return FirstValid(ability, out target);
         }
 
-        private bool Consider(AbilityAIContext ctx, Pawn p, CompProperties_AbilityBloodfeederBite bite, float maxSq)
+        // VRE's sanguofeed: an active hemogenic gene with at least this much hemogen
+        private static bool Donor(Pawn p, float atLeast)
+        {
+            if (p.genes == null || !p.genes.HasActiveGene(GeneDefOf.Hemogenic)) return false;
+            var g = p.genes.GetFirstGeneOfType<Gene_Hemogen>();
+            return g != null && g.Value >= atLeast;
+        }
+
+        // What a faction-mate must hold to keep its own hemogen target (and the bite's floor) after a sanguofeed
+        private static float SpareNeeded(Pawn p, BiteInfo bite)
+        {
+            var g = p.genes?.GetFirstGeneOfType<Gene_Hemogen>();
+            if (g == null) return float.MaxValue;
+            return Mathf.Max(g.targetValue, MinDonorHemogen) + SanguoDrain + bite.hemogenGain * p.BodySize;
+        }
+
+        private bool Consider(AbilityAIContext ctx, Pawn p, BiteInfo bite, float maxSq)
         {
             float d = (p.Position - ctx.pawn.Position).LengthHorizontalSquared;
             if (d > maxSq || p.InMentalState || !AbilityAIUtility.Fits(ext, p)) return false;
-            if (bite.targetBloodLoss > 0f)
+            if (bite.bloodLoss > 0f)
             {
                 float bleeding = (p.health?.hediffSet?.BleedRateTotal ?? 0f) * BleedDays;
-                if (p.WouldDieFromAdditionalBloodLoss(bite.targetBloodLoss + bleeding)) return false;
+                if (p.WouldDieFromAdditionalBloodLoss(bite.bloodLoss + bleeding)) return false;
             }
             if (TargetingUtil.AnyWithin(ctx.Enemies, p.Position, DangerRange * DangerRange)) return false;
-            cands.Add(new TargetingUtil.Cand { pawn = p, score = -d });
+            cands.Add(new Cand { thing = p, dist = d });
             return true;
         }
 
-        private static CompProperties_AbilityBloodfeederBite Bite(AbilityDef def)
+        // Humanlike corpses of the factionless and of factions hostile to the caster: the bite destroys the corpse, so
+        // the colony's own dead and a friendly faction's could never be buried
+        private void AddCorpses(AbilityAIContext ctx, float maxSq)
         {
-            var comps = def?.comps;
-            if (comps == null) return null;
-            for (int i = 0; i < comps.Count; i++)
-                if (comps[i] is CompProperties_AbilityBloodfeederBite bite) return bite;
-            return null;
+            Pawn pawn = ctx.pawn;
+            Faction own = pawn.Faction;
+            bool player = own != null && own.IsPlayer;
+            var corpses = ctx.map.listerThings.ThingsInGroup(ThingRequestGroup.Corpse);
+            for (int i = 0; i < corpses.Count; i++)
+            {
+                if (!(corpses[i] is Corpse c) || c.InnerPawn == null || !c.InnerPawn.RaceProps.Humanlike) continue;
+                Faction f = c.InnerPawn.Faction;
+                if (f != null && (own == null || !f.HostileTo(own))) continue;
+                float d = (c.Position - pawn.Position).LengthHorizontalSquared;
+                if (d > maxSq || (player && c.IsForbidden(pawn)) || !pawn.CanReserve(c)) continue;
+                if (TargetingUtil.AnyWithin(ctx.Enemies, c.Position, DangerRange * DangerRange)) continue;
+                cands.Add(new Cand { thing = c, dist = d });
+            }
+        }
+
+        // VRE's Animalfeed takes more blood from a smaller animal: from 0.1 at body size 2 up to all of it at 0.2
+        private static float AnimalBite(Pawn p) => -0.5f * (Mathf.Clamp(p.RaceProps.baseBodySize, 0.2f, 2f) - 0.2f) + 1f;
+
+        private static float LifeThreateningLoss
+        {
+            get
+            {
+                if (lifeThreateningLoss < 0f)
+                {
+                    lifeThreateningLoss = HediffDefOf.BloodLoss.lethalSeverity;
+                    var stages = HediffDefOf.BloodLoss.stages;
+                    if (stages != null)
+                        for (int i = 0; i < stages.Count; i++)
+                            if (stages[i].lifeThreatening) { lifeThreateningLoss = stages[i].minSeverity; break; }
+                }
+                return lifeThreateningLoss;
+            }
+        }
+
+        // Animalfeed rolls vanilla's harmed-revenge chance on any animal the bite leaves alive, tame or wild (as close as
+        // a melee hit, so x3, cut by the biter's hunting stealth), and on a hit every animal of its race and faction
+        // within 24 tiles may join it: for a tame one, the colony's own herd. In order: tame animals of races that
+        // never turn whose bite leaves them out of danger; wild ones that never turn and survive; wild ones the bite
+        // kills outright (no roll, but a dead animal); wild ones whose chance is at most AnimalfeedMaxRevenge, the
+        // lowest first. Within each, the most hemogen first, then the nearest. A wild animal the bite leaves bleeding
+        // to death is skipped: it rolls first and dies later.
+        private void AddAnimals(AbilityAIContext ctx, BiteInfo bite, float maxSq)
+        {
+            Pawn pawn = ctx.pawn;
+            if (pawn.Faction == null) return;
+            float stealth = 1f - pawn.GetStatValue(StatDefOf.HuntingStealth);
+            float instigator = PawnUtility.GetManhunterChanceFactorForInstigator(pawn);
+            float difficulty = Find.Storyteller.difficulty.manhunterChanceOnDamageFactor;
+            float lethal = HediffDefOf.BloodLoss.lethalSeverity;
+            float maxChance = AbilityAISettings.AnimalfeedMaxRevenge;
+            var pawns = ctx.map.mapPawns.AllPawnsSpawned;
+            for (int i = 0; i < pawns.Count; i++)
+            {
+                Pawn p = pawns[i];
+                if (!p.RaceProps.Animal || p.Dead || !p.RaceProps.IsFlesh || p.InMentalState) continue;
+                bool tame = p.Faction != null;
+                if (tame && p.Faction != pawn.Faction) continue;
+                float d = (p.Position - pawn.Position).LengthHorizontalSquared;
+                if (d > maxSq || !AbilityAIUtility.Fits(ext, p)) continue;
+                var set = p.health.hediffSet;
+                float lost = set.GetFirstHediffOfDef(HediffDefOf.BloodLoss)?.Severity ?? 0f;
+                float biteLoss = AnimalBite(p);
+                float later = lost + biteLoss + set.BleedRateTotal * BleedDays;
+                bool kills = lost + biteLoss >= lethal && !set.HasPreventsDeath;
+                float baseChance = p.def.race.manhunterOnDamageChance * difficulty;
+                if (set.HasHediff(HediffDefOf.Scaria)) baseChance += 0.5f;
+                float chance = Mathf.Clamp01(baseChance * 3f * stealth * instigator);
+                int tier;
+                if (tame)
+                {
+                    if (kills || chance > 0f || later >= LifeThreateningLoss) continue;
+                    tier = 0;
+                }
+                else if (kills) tier = 2;
+                else if (later >= lethal) continue;
+                else if (chance <= 0f) tier = 1;
+                else if (chance <= maxChance) tier = 3;
+                else continue;
+                if (TargetingUtil.AnyWithin(ctx.Enemies, p.Position, DangerRange * DangerRange)) continue;
+                float gain = bite.hemogenGain * p.BodySize * Mathf.Min(1f, (lethal - lost) / biteLoss);
+                cands.Add(new Cand
+                {
+                    thing = p,
+                    tier = tier,
+                    chance = tier == 3 ? Mathf.RoundToInt(chance * 100f) : 0,
+                    gain = Mathf.RoundToInt(gain * 100f),
+                    dist = d,
+                });
+            }
+        }
+
+        private static readonly Comparison<Cand> Best = (a, b) =>
+        {
+            int c = a.tier.CompareTo(b.tier);
+            if (c == 0) c = a.chance.CompareTo(b.chance);
+            if (c == 0) c = b.gain.CompareTo(a.gain);
+            return c != 0 ? c : a.dist.CompareTo(b.dist);
+        };
+
+        private static bool FirstValid(AIAbility ability, out LocalTargetInfo target)
+        {
+            target = LocalTargetInfo.Invalid;
+            cands.Sort(Best);
+            for (int i = 0; i < cands.Count && i < TargetingUtil.MaxTries; i++)
+                if (AbilityAIDriver.Valid(ability, cands[i].thing)) { target = cands[i].thing; break; }
+            cands.Clear();
+            return target.IsValid;
+        }
+
+        private static BiteInfo Bite(AbilityDef def)
+        {
+            if (def == null) return default;
+            if (bites.TryGetValue(def, out BiteInfo info)) return info;
+            info = default;
+            var comps = def.comps;
+            if (comps != null)
+                for (int i = 0; i < comps.Count && info.kind == BiteKind.None; i++)
+                {
+                    if (comps[i] is CompProperties_AbilityBloodfeederBite vanilla)
+                        info = new BiteInfo { kind = BiteKind.Human, hemogenGain = vanilla.hemogenGain, bloodLoss = vanilla.targetBloodLoss };
+                    else if (comps[i] != null && biteTypes.TryGetValue(comps[i].GetType(), out var reg))
+                        info = new BiteInfo { kind = reg.kind, hemogenGain = reg.gain?.Invoke(comps[i]) ?? 0f, bloodLoss = reg.loss?.Invoke(comps[i]) ?? 0f };
+                }
+            bites[def] = info;
+            return info;
         }
     }
 

@@ -292,6 +292,14 @@ namespace AbilityAI
         Prisoners,
         /// <summary>The caster's standing faction-mates, slaves included, once its hemogen is under its target.</summary>
         Colony,
+        /// <summary>Humanlike corpses of the factionless and of factions hostile to the caster, once its hemogen is under
+        /// its target (VRE Sanguophage's Corpsefeed, which destroys the corpse).</summary>
+        Corpses,
+        /// <summary>The caster's tame animals and wild ones, once its hemogen is under its target (VRE Sanguophage's
+        /// Animalfeed): tame ones only of races that never turn on a bite and only if it leaves them standing; then
+        /// wild ones that never turn and survive, wild ones the bite kills, and wild ones whose chance to turn is no
+        /// more than AnimalfeedMaxRevenge, the lowest first.</summary>
+        Animals,
     }
 
     /// <summary>Target friendly: which threats on a fighting ally count toward choosing it and its value
@@ -641,6 +649,9 @@ namespace AbilityAI
         public ThingDef recastThing;
         /// <summary>Zone: what the ability is cast at in its zone (or, for Prisoners, without one).</summary>
         public AbilityAIZoneTarget zoneTarget;
+        /// <summary>Zone, LowMood and ColonistsWithout: skip pawns that have this memory, for an ability whose effect is a
+        /// thought rather than a hediff (VRE Sanguophage's Ecstasy).</summary>
+        public ThoughtDef thought;
         /// <summary>Zone: only casters whose psychic sensitivity is above this, for an ability that does nothing below it
         /// (VPE's Mend restores (sensitivity - 1) x 100 hit points). Negative = any caster.</summary>
         public float sensitivityAbove = -1f;
@@ -902,8 +913,8 @@ namespace AbilityAI
                 yield return "valueFromThreats only works on the fighting trigger: not with fireDanger, minPain or auraKinds";
             if (targetPart != null && Worker != null && !Worker.TargetsEnemies)
                 yield return $"targetPart is only read by hostile workers, not {workerClass.Name}";
-            if (targetHasHediff != null && Worker != null && !Worker.TargetsEnemies)
-                yield return $"targetHasHediff is only read by hostile workers, not {workerClass.Name}";
+            if (targetHasHediff != null && Worker != null && !Worker.TargetsEnemies && !(Worker is AbilityAIWorker_Recovery))
+                yield return $"targetHasHediff is only read by hostile workers and Recovery, not {workerClass.Name}";
             if (targetHasHediff != null && targetHasHediff == hediff && skipAffected)
                 yield return "targetHasHediff and hediff name the same hediff: with skipAffected no pawn can pass both";
             if (heatVent && Worker != null && !Worker.DriverCasts)
@@ -925,9 +936,11 @@ namespace AbilityAI
             bool zoneWorker = workerClass != null && typeof(AbilityAIWorker_Zone).IsAssignableFrom(workerClass);
             if (zoneWorker && zoneTarget == AbilityAIZoneTarget.None) yield return "a Zone rule needs a zoneTarget";
             // Without it every pawn already under the effect stays wanted and is cast at again (a leech taken off its caster)
-            if (zoneWorker && hediff == null && (zoneTarget == AbilityAIZoneTarget.LowMood || zoneTarget == AbilityAIZoneTarget.ColonistsWithout
-                || zoneTarget == AbilityAIZoneTarget.LeechHosts))
-                yield return $"a {zoneTarget} Zone rule needs the hediff its cast gives the target";
+            bool thoughtKind = zoneTarget == AbilityAIZoneTarget.LowMood || zoneTarget == AbilityAIZoneTarget.ColonistsWithout;
+            if (zoneWorker && hediff == null && (thought == null || !thoughtKind) && (thoughtKind || zoneTarget == AbilityAIZoneTarget.LeechHosts))
+                yield return $"a {zoneTarget} Zone rule needs the hediff its cast gives the target" + (thoughtKind ? " (or the thought)" : "");
+            else if (thought != null && (!zoneWorker || !thoughtKind))
+                yield return "thought is only read by Zone rules with zoneTarget LowMood or ColonistsWithout";
             else if (!zoneWorker && workerClass != null && zoneTarget != AbilityAIZoneTarget.None)
                 yield return $"zoneTarget is only read by Zone, not {workerClass.Name}";
             if (!zoneWorker && workerClass != null && sensitivityAbove >= 0f)
@@ -3147,6 +3160,9 @@ namespace AbilityAI
                     if ((own.enabled || npc.enabled || friendly.enabled) && rule.workerClass != null
                         && typeof(AbilityAIWorker_Skip).IsAssignableFrom(rule.workerClass))
                         AbilityAIWorker_Skip.UsedByRules = true;
+                    if (own.enabled && own.feedOn == AbilityAIFeedOn.Animals && rule.workerClass != null
+                        && typeof(AbilityAIWorker_Bloodfeed).IsAssignableFrom(rule.workerClass))
+                        AbilityAIWorker_Bloodfeed.FeedsOnAnimals = true;
                 }
         }
 
@@ -3278,6 +3294,14 @@ namespace AbilityAI
         /// <summary>Zone casting: Consume Bodies is cast only where at least this many corpses of its zone are in reach.</summary>
         public const int DefaultZoneConsumeMinCorpses = 3;
         public static int ZoneConsumeMinCorpses = DefaultZoneConsumeMinCorpses;
+        /// <summary>Zone casting: Hemosmosis is cast only where at least this many pools of blood in the home area lie in
+        /// reach.</summary>
+        public const int DefaultZoneHemosmosisMinFilth = 8;
+        public static int ZoneHemosmosisMinFilth = DefaultZoneHemosmosisMinFilth;
+        /// <summary>Animalfeed: wild animals are bitten only while their chance to turn manhunter on the bite is at most
+        /// this. Tame ones never with any chance.</summary>
+        public const float DefaultAnimalfeedMaxRevenge = 0.2f;
+        public static float AnimalfeedMaxRevenge = DefaultAnimalfeedMaxRevenge;
         /// <summary>Zone casting: Word of Joy goes to colonists whose mood is heading below this share.</summary>
         public const float DefaultZoneJoyBelowMood = 0.3f;
         public static float ZoneJoyBelowMood = DefaultZoneJoyBelowMood;
@@ -3414,6 +3438,10 @@ namespace AbilityAI
             Scribe_Values.Look(ref ZoneEnthrallOnlyWithEnemies, "abilityAI_zoneEnthrallOnlyWithEnemies", true);
             Scribe_Values.Look(ref ZoneConsumeMinCorpses, "abilityAI_zoneConsumeMinCorpses", DefaultZoneConsumeMinCorpses);
             ZoneConsumeMinCorpses = Mathf.Clamp(ZoneConsumeMinCorpses, 1, 20);
+            Scribe_Values.Look(ref ZoneHemosmosisMinFilth, "abilityAI_zoneHemosmosisMinFilth", DefaultZoneHemosmosisMinFilth);
+            ZoneHemosmosisMinFilth = Mathf.Clamp(ZoneHemosmosisMinFilth, 1, 40);
+            Scribe_Values.Look(ref AnimalfeedMaxRevenge, "abilityAI_animalfeedMaxRevenge", DefaultAnimalfeedMaxRevenge);
+            AnimalfeedMaxRevenge = Mathf.Clamp01(AnimalfeedMaxRevenge);
             Scribe_Values.Look(ref ZoneJoyBelowMood, "abilityAI_zoneJoyBelowMood", DefaultZoneJoyBelowMood);
             ZoneJoyBelowMood = Mathf.Clamp(ZoneJoyBelowMood, 0.05f, 0.9f);
             Scribe_Values.Look(ref ZoneWordsOnSlaves, "abilityAI_zoneWordsOnSlaves", true);

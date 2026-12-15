@@ -140,6 +140,12 @@ namespace AbilityAI
                         if (consume != null) return consume;
                         continue;
                     }
+                    if (kind == AbilityAIZoneTarget.BloodFilth)
+                    {
+                        Job blood = TryGiveBloodJob(pawn, a, ready[r].rule, zones, targets, tick);
+                        if (blood != null) return blood;
+                        continue;
+                    }
                     candidates.Clear();
                     for (int i = 0; i < targets.Count; i++)
                     {
@@ -262,6 +268,8 @@ namespace AbilityAI
                 {
                     AIAbility a = ready[r].ability;
                     if ((ready[r].rule.zoneTarget == AbilityAIZoneTarget.ConsumableCorpses) != heap) continue;
+                    // Its touch job walks to the cell itself: no walk of ours ends in one
+                    if (ready[r].rule.zoneTarget == AbilityAIZoneTarget.BloodFilth) continue;
                     if (heap)
                     {
                         // The walk's target is one corpse of the heap; the cast takes the heap around where the pawn
@@ -501,6 +509,78 @@ namespace AbilityAI
                 consumed.Clear();
                 alsoTaken.Clear();
                 blockers.Clear();
+            }
+        }
+
+        // Hemosmosis: VRE's cast turns every pool of blood within its radius of the touched cell into hemogen, through
+        // walls. The cell with the most of the home area's pools in reach, at least the setting's minimum, found as
+        // Consume Bodies finds its cell; pools another colonist's cast is about to take don't count, and the pools a cast
+        // will take are claimed with it. Its touch job walks to the cell, so there is no walk of our own.
+        private static Job TryGiveBloodJob(Pawn pawn, AIAbility a, AbilityAIExtension rule, PsycastZones zones, List<Thing> targets, int tick)
+        {
+            Def def = a.Def;
+            int need = AbilityAISettings.ZoneHemosmosisMinFilth;
+            float radius = AbilityAIUtility.Radius(a, rule);
+            if (targets.Count < need || zones.WaitingZone(pawn, def, tick) || radius <= 0f || radius >= GenRadial.MaxRadialPatternRadius) return null;
+            Map map = pawn.Map;
+            try
+            {
+                int reach = GenRadial.NumCellsInRadius(radius);
+                for (int i = 0; i < targets.Count; i++)
+                {
+                    Thing t = targets[i];
+                    if (t.Map != map || zones.ClaimedByOther(t, pawn)) continue;
+                    for (int k = 0; k < reach; k++)
+                    {
+                        IntVec3 c = t.Position + GenRadial.RadialPattern[k];
+                        cellCounts[c] = (cellCounts.TryGetValue(c, out int n) ? n : 0) + 1;
+                    }
+                }
+                foreach (var kv in cellCounts)
+                    if (kv.Value >= need) consumeCells.Add(kv.Key);
+                sortFrom = pawn.Position;
+                consumeCells.Sort(ByCorpsesThenDistance);
+                int tried = 0;
+                for (int i = 0; i < consumeCells.Count && tried < MaxConsumeCellsTried; i++)
+                {
+                    IntVec3 c = consumeCells[i];
+                    if (!c.InBounds(map) || c.Fogged(map)) continue;
+                    tried++;
+                    var target = new LocalTargetInfo(c);
+                    if (!pawn.CanReach(c, PathEndMode.Touch, Danger.Some) || !a.ValidInRange(target)) continue;
+                    Job cast = a.MakeCastJob(target, target);
+                    if (cast == null) break;
+                    PoolsAt(pawn, zones, c, reach);
+                    ClaimConsumed(zones, pawn, cast.loadID);
+                    zones.WaitZone(pawn, def, tick + CastWaitTicks);
+                    if (AbilityAISettings.DebugLog && Prefs.DevMode)
+                        Log.Message($"[Ability AI] {pawn.LabelShort} casts {a.Label} at {c} on {consumed.Count} pools of blood (zone work)");
+                    return cast;
+                }
+                zones.WaitZone(pawn, def, tick + RetryTicks);
+                return null;
+            }
+            finally
+            {
+                cellCounts.Clear();
+                consumeCells.Clear();
+                consumed.Clear();
+            }
+        }
+
+        // Every pool the cast at c will take, into consumed: those outside the home area too, so a second colonist doesn't
+        // count them for a cast of its own
+        private static void PoolsAt(Pawn pawn, PsycastZones zones, IntVec3 c, int reach)
+        {
+            consumed.Clear();
+            Map map = pawn.Map;
+            for (int k = 0; k < reach; k++)
+            {
+                IntVec3 cell = c + GenRadial.RadialPattern[k];
+                if (!cell.InBounds(map)) continue;
+                var things = map.thingGrid.ThingsListAtFast(cell);
+                for (int j = 0; j < things.Count; j++)
+                    if (things[j].def == ThingDefOf.Filth_Blood && !zones.ClaimedByOther(things[j], pawn)) consumed.Add(things[j]);
             }
         }
 

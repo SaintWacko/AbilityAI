@@ -262,6 +262,8 @@ namespace AbilityAI
             catch (Exception e) { Log.Error($"[Ability AI] Setting up animal training failed; tame animals autocast untrained: {e}"); }
             try { AlphaGenesCompat.Register(); }
             catch (Exception e) { Log.Error($"[Ability AI] Setting up Alpha Genes' checks failed; some of its abilities may waste a cast: {e}"); }
+            try { SanguophageCompat.Register(); }
+            catch (Exception e) { Log.Error($"[Ability AI] Setting up VRE Sanguophage's checks failed; its feeding isn't autocast: {e}"); }
         }
     }
 

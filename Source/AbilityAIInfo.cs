@@ -176,6 +176,31 @@ namespace AbilityAI
                 Log.Error($"[Ability AI] The compatibility rules for {type.FullName} threw on {comp.parent?.def?.defName}; they are no longer asked, so its casts may be wasted: {e}");
         }
 
+        private static readonly HashSet<Type> singleUseComps = new HashSet<Type>();
+        private static readonly Dictionary<AbilityDef, bool> singleUseDefs = new Dictionary<AbilityDef, bool>();
+
+        /// <summary>For a comp properties type whose effect takes the ability away once cast (VRE Sanguophage's
+        /// deathrest gifts). An ability carrying one counts as single-use: Start mode never puts it on autocast, its
+        /// tooltip says it goes when cast, and other factions use it only with the single-use setting. Exact type, by
+        /// Type so a compat class can register it by name.</summary>
+        public static void RegisterSingleUse(Type compPropsType)
+        {
+            if (compPropsType == null) throw new ArgumentNullException(nameof(compPropsType));
+            if (singleUseComps.Add(compPropsType)) singleUseDefs.Clear();
+        }
+
+        internal static bool IsSingleUse(AbilityDef def)
+        {
+            if (def == null || singleUseComps.Count == 0) return false;
+            if (singleUseDefs.TryGetValue(def, out bool single)) return single;
+            var comps = def.comps;
+            if (comps != null)
+                for (int i = 0; i < comps.Count && !single; i++)
+                    single = comps[i] != null && singleUseComps.Contains(comps[i].GetType());
+            singleUseDefs[def] = single;
+            return single;
+        }
+
         /// <summary>The info for this comp: its own IAbilityAIInfo, else a registered reader's answer, else null.</summary>
         public static IAbilityAIInfo Of(AbilityCompProperties props)
         {

@@ -503,6 +503,7 @@ namespace AbilityAI
         }
 
         public override bool IsTouch => AbilityAIAutocast.IsTouch(ability.def);
+        public override bool SingleUse => AbilityAIInfo.IsSingleUse(ability.def);
         public override bool UsesCharges => ability.UsesCharges;
         public override int RemainingCharges => ability.RemainingCharges;
         public override bool IsPsycast => ability is Psycast;

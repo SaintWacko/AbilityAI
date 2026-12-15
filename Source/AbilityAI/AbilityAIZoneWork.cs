@@ -541,7 +541,7 @@ namespace AbilityAI
                 // can't finish either
                 var gene = AbilityAIZones.HemogenWithRoom(pawn, need);
                 if (gene == null) return null;
-                int room = Mathf.FloorToInt((gene.Max - gene.Value) / AbilityAIZones.BloodPerPool + 0.001f);
+                int room = Mathf.FloorToInt((gene.Max - gene.Value) / AbilityAIZones.BloodPerPool + 0.01f);
                 foreach (var kv in cellCounts)
                     if (kv.Value >= need) consumeCells.Add(kv.Key);
                 for (int i = 0; i < consumeCells.Count; i++)

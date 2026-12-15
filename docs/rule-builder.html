@@ -862,7 +862,7 @@ function ruleChecks(rule, fields) {
   if (w === "Zone" && ["LowMood", "ColonistsWithout", "LeechHosts"].includes(fields.zoneTarget) && !has(fields, "hediff")
       && !(fields.zoneTarget !== "LeechHosts" && has(fields, "thought")))
     out.push(`a ${fields.zoneTarget} Zone rule needs the hediff its cast gives the target`);
-  if (has(fields, "thought") && !(w === "Zone" && ["LowMood", "ColonistsWithout"].includes(fields.zoneTarget)))
+  else if (has(fields, "thought") && !(w === "Zone" && ["LowMood", "ColonistsWithout"].includes(fields.zoneTarget)))
     out.push("thought is only read by Zone rules with zoneTarget LowMood or ColonistsWithout");
   if (w === "Spot" && has(fields, "spotRadius") && !(num(fields, "spotRadius") > 0)) out.push("spotRadius must be above 0");
   return out;

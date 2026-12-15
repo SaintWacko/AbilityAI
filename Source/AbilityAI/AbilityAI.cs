@@ -943,7 +943,7 @@ namespace AbilityAI
                 yield return "thought is only read by Zone rules with zoneTarget LowMood or ColonistsWithout";
             if (feedOn != AbilityAIFeedOn.DownedEnemies && workerClass != null && !typeof(AbilityAIWorker_Bloodfeed).IsAssignableFrom(workerClass))
                 yield return $"feedOn is only read by Bloodfeed, not {workerClass.Name}";
-            else if (!zoneWorker && workerClass != null && zoneTarget != AbilityAIZoneTarget.None)
+            if (!zoneWorker && workerClass != null && zoneTarget != AbilityAIZoneTarget.None)
                 yield return $"zoneTarget is only read by Zone, not {workerClass.Name}";
             if (!zoneWorker && workerClass != null && sensitivityAbove >= 0f)
                 yield return $"sensitivityAbove is only read by Zone, not {workerClass.Name}";

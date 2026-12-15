@@ -48,7 +48,7 @@ namespace AbilityAI
             switch (page)
             {
                 case Page.Restricted:
-                    return AbilityAINpcGates.Used != AbilityAINpcGate.None || ApparelAIAbility.Any
+                    return AbilityAINpcGates.Used != AbilityAINpcGate.None || ApparelAIAbility.Any || AbilityAIInfo.AnySingleUse
                         || (AbilityAISwitches.Used & AbilityAISwitch.RemoteShieldEnemies) != 0;
                 case Page.Recasting: return AbilityAIRecast.Any;
                 case Page.ZoneCasting: return AbilityAIZones.Any;
@@ -406,7 +406,8 @@ namespace AbilityAI
         }
 
         // Each permission only with a rule that needs it: the gates with a rule that has the gate (VPE's addon paths,
-        // Alpha Animals), single-use gear with a rule on worn gear, the remote shield with Biotech's rule
+        // Alpha Animals), single-use gear with a rule on worn gear or a single-use ability (VRE Sanguophage's deathrest
+        // gifts), the remote shield with Biotech's rule
         private static void DoRestricted(Listing_Standard list)
         {
             var gates = AbilityAINpcGates.Used;
@@ -418,7 +419,7 @@ namespace AbilityAI
                 if ((gates & AbilityAINpcGate.BaseWrecking) != 0) Check(list, "AAI_NpcBaseWrecking", ref NpcBaseWrecking);
                 Hint(list, "AAI_Dangerous_Desc");
             }
-            if (ApparelAIAbility.Any)
+            if (ApparelAIAbility.Any || AbilityAIInfo.AnySingleUse)
             {
                 Section(list, "AAI_Section_SingleUse");
                 Check(list, "AAI_NpcSingleUseItems", ref NpcSingleUseItems);

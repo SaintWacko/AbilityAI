@@ -970,9 +970,6 @@ namespace AbilityAI
         {
             Pawn pawn = ctx.pawn;
             if (pawn.Faction == null) return;
-            float stealth = 1f - pawn.GetStatValue(StatDefOf.HuntingStealth);
-            float instigator = PawnUtility.GetManhunterChanceFactorForInstigator(pawn);
-            float difficulty = Find.Storyteller.difficulty.manhunterChanceOnDamageFactor;
             float lethal = HediffDefOf.BloodLoss.lethalSeverity;
             float maxChance = AbilityAISettings.AnimalfeedMaxRevenge;
             var pawns = ctx.map.mapPawns.AllPawnsSpawned;
@@ -989,9 +986,8 @@ namespace AbilityAI
                 float biteLoss = AnimalBite(p);
                 float later = lost + biteLoss + set.BleedRateTotal * BleedDays;
                 bool kills = lost + biteLoss >= lethal && !set.HasPreventsDeath;
-                float baseChance = p.def.race.manhunterOnDamageChance * difficulty;
-                if (set.HasHediff(HediffDefOf.Scaria)) baseChance += 0.5f;
-                float chance = Mathf.Clamp01(baseChance * 3f * stealth * instigator);
+                // Within a tile is as close as the formula gets, x3, as VRE's own call (distance -1) lands too
+                float chance = PawnUtility.GetManhunterOnDamageChance(p, pawn, 1f);
                 int tier;
                 if (tame)
                 {
@@ -1004,7 +1000,7 @@ namespace AbilityAI
                 else if (chance <= maxChance) tier = 3;
                 else continue;
                 if (TargetingUtil.AnyWithin(ctx.Enemies, p.Position, DangerRange * DangerRange)) continue;
-                float gain = bite.hemogenGain * p.BodySize * Mathf.Min(1f, (lethal - lost) / biteLoss);
+                float gain = bite.hemogenGain * p.BodySize * Mathf.Clamp01((lethal - lost) / biteLoss);
                 cands.Add(new Cand
                 {
                     thing = p,

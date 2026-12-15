@@ -98,7 +98,7 @@
   <AAI_NpcBaseWrecking>Raiders may use abilities that wreck buildings</AAI_NpcBaseWrecking>
   <AAI_NpcBaseWrecking_Tip>Abilities that destroy buildings over a wide area: meteors, molten pull, a sun beam, a tornado, wildfire, Blazing dash, orbital bombardment and power beam targeters, and Crimson deadlife burst's necrosis cloud over a base. Off: hostile pawns never use them. Visitors and allies never use them either way, since the buildings nearby would be yours.</AAI_NpcBaseWrecking_Tip>
   <AAI_NpcSingleUseItems>Other factions may use single-use gear</AAI_NpcSingleUseItems>
-  <AAI_NpcSingleUseItems_Tip>Gear that is gone once its charges are spent: psychic lances, low-shield packs, turret, deadlife and hunter drone packs, orbital targeters. In the base game raiders never use most of these. Off: other factions keep them, except the low-shield pack, which the base game deploys for them on its own.</AAI_NpcSingleUseItems_Tip>
+  <AAI_NpcSingleUseItems_Tip>Gear that is gone once its charges are spent: psychic lances, low-shield packs, turret, deadlife and hunter drone packs, orbital targeters. In the base game raiders never use most of these. Off: other factions keep them, except the low-shield pack, which the base game deploys for them on its own. Abilities that are gone once cast (VRE Sanguophage's deathrest gifts) follow this too.</AAI_NpcSingleUseItems_Tip>
   <AAI_SingleUse_Hint>The item is used up once its charges are spent.</AAI_SingleUse_Hint>
   <AAI_SingleUseAbility_Hint>It is gone once cast. Start mode never puts it on autocast.</AAI_SingleUseAbility_Hint>
   <!-- A worn item's second ruled verb, as the dev log and the autocast menu name it: {0} the item, {1} the verb -->

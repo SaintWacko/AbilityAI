@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using RimWorld;
+using UnityEngine;
 using Verse;
 using Verse.AI;
 
@@ -536,8 +537,15 @@ namespace AbilityAI
                         cellCounts[c] = (cellCounts.TryGetValue(c, out int n) ? n : 0) + 1;
                     }
                 }
+                // Pools past what the caster has room for are wasted, so a far heap counts no more than a near one it
+                // can't finish either
+                var gene = AbilityAIZones.HemogenWithRoom(pawn, need);
+                if (gene == null) return null;
+                int room = Mathf.FloorToInt((gene.Max - gene.Value) / AbilityAIZones.BloodPerPool + 0.001f);
                 foreach (var kv in cellCounts)
                     if (kv.Value >= need) consumeCells.Add(kv.Key);
+                for (int i = 0; i < consumeCells.Count; i++)
+                    if (cellCounts[consumeCells[i]] > room) cellCounts[consumeCells[i]] = room;
                 sortFrom = pawn.Position;
                 consumeCells.Sort(ByCorpsesThenDistance);
                 int tried = 0;

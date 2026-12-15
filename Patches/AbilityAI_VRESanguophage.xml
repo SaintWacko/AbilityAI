@@ -37,8 +37,8 @@
         </li>
 
         <!-- Corpsefeed: humanlike corpses of enemies and strangers, never the colony's own dead or a friendly faction's
-             (the bite destroys the corpse). Once the caster's hemogen is under its target. Ahead of the other feeds:
-             it costs nobody anything. -->
+             (the bite destroys the corpse). Once the caster's hemogen is under its target. Level with biting downed
+             enemies, ahead of prisoners, the colony and animals: it costs nobody anything. -->
         <li Class="PatchOperationConditional">
           <xpath>Defs/AbilityDef[defName="VRE_CorpseFeed"]</xpath>
           <match Class="PatchOperationAddModExtension">
@@ -46,7 +46,7 @@
             <value>
               <li Class="AbilityAI.AbilityAIExtension">
                 <workerClass>AbilityAI.AbilityAIWorker_Bloodfeed</workerClass>
-                <priority>2</priority>
+                <priority>3</priority>
                 <feedOn>Corpses</feedOn>
                 <maxRange>8</maxRange>
                 <npc><enabled>false</enabled></npc>

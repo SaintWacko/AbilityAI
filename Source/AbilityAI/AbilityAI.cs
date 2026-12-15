@@ -941,6 +941,8 @@ namespace AbilityAI
                 yield return $"a {zoneTarget} Zone rule needs the hediff its cast gives the target" + (thoughtKind ? " (or the thought)" : "");
             else if (thought != null && (!zoneWorker || !thoughtKind))
                 yield return "thought is only read by Zone rules with zoneTarget LowMood or ColonistsWithout";
+            if (feedOn != AbilityAIFeedOn.DownedEnemies && workerClass != null && !typeof(AbilityAIWorker_Bloodfeed).IsAssignableFrom(workerClass))
+                yield return $"feedOn is only read by Bloodfeed, not {workerClass.Name}";
             else if (!zoneWorker && workerClass != null && zoneTarget != AbilityAIZoneTarget.None)
                 yield return $"zoneTarget is only read by Zone, not {workerClass.Name}";
             if (!zoneWorker && workerClass != null && sensitivityAbove >= 0f)
@@ -3160,7 +3162,7 @@ namespace AbilityAI
                     if ((own.enabled || npc.enabled || friendly.enabled) && rule.workerClass != null
                         && typeof(AbilityAIWorker_Skip).IsAssignableFrom(rule.workerClass))
                         AbilityAIWorker_Skip.UsedByRules = true;
-                    if (own.enabled && own.feedOn == AbilityAIFeedOn.Animals && rule.workerClass != null
+                    if ((own.enabled || npc.enabled || friendly.enabled) && rule.feedOn == AbilityAIFeedOn.Animals && rule.workerClass != null
                         && typeof(AbilityAIWorker_Bloodfeed).IsAssignableFrom(rule.workerClass))
                         AbilityAIWorker_Bloodfeed.FeedsOnAnimals = true;
                 }

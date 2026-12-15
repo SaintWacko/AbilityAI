@@ -186,7 +186,30 @@ namespace AbilityAI
         public static void RegisterSingleUse(Type compPropsType)
         {
             if (compPropsType == null) throw new ArgumentNullException(nameof(compPropsType));
-            if (singleUseComps.Add(compPropsType)) singleUseDefs.Clear();
+            if (singleUseComps.Add(compPropsType))
+            {
+                singleUseDefs.Clear();
+                anySingleUse = null;
+            }
+        }
+
+        private static bool? anySingleUse;
+
+        /// <summary>Some loaded ability is single-use: the single-use setting is shown.</summary>
+        internal static bool AnySingleUse
+        {
+            get
+            {
+                if (anySingleUse == null)
+                {
+                    bool any = false;
+                    if (singleUseComps.Count > 0)
+                        foreach (var def in DefDatabase<AbilityDef>.AllDefsListForReading)
+                            if (IsSingleUse(def)) { any = true; break; }
+                    anySingleUse = any;
+                }
+                return anySingleUse.Value;
+            }
         }
 
         internal static bool IsSingleUse(AbilityDef def)

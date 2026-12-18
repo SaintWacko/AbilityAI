@@ -549,13 +549,15 @@ namespace AbilityAI
                     if (cellCounts[consumeCells[i]] > room) cellCounts[consumeCells[i]] = room;
                 sortFrom = pawn.Position;
                 consumeCells.Sort(ByCorpsesThenDistance);
+                foreach (IAttackTarget t in map.attackTargetsCache.TargetsHostileToFaction(pawn.Faction))
+                    if (GenHostility.IsActiveThreatTo(t, pawn.Faction)) threatCells.Add(t.Thing.Position);
                 int tried = 0;
                 for (int i = 0; i < consumeCells.Count && tried < MaxConsumeCellsTried; i++)
                 {
                     IntVec3 c = consumeCells[i];
                     if (!c.InBounds(map) || c.Fogged(map) || c.IsForbidden(pawn)) continue;
                     tried++;
-                    if (ThreatNear(pawn, c)) continue;
+                    if (ThreatNear(c)) continue;
                     var target = new LocalTargetInfo(c);
                     if (!pawn.CanReach(c, PathEndMode.Touch, Danger.Some) || !a.ValidInRange(target)) continue;
                     Job cast = a.MakeCastJob(target, target);
@@ -575,16 +577,17 @@ namespace AbilityAI
                 cellCounts.Clear();
                 consumeCells.Clear();
                 consumed.Clear();
+                threatCells.Clear();
             }
         }
 
         private const float BloodDangerRange = 15f;
+        private static readonly List<IntVec3> threatCells = new List<IntVec3>();
 
-        private static bool ThreatNear(Pawn pawn, IntVec3 c)
+        private static bool ThreatNear(IntVec3 c)
         {
-            float r2 = BloodDangerRange * BloodDangerRange;
-            foreach (IAttackTarget t in pawn.Map.attackTargetsCache.TargetsHostileToFaction(pawn.Faction))
-                if ((t.Thing.Position - c).LengthHorizontalSquared <= r2 && GenHostility.IsActiveThreatTo(t, pawn.Faction)) return true;
+            for (int i = 0; i < threatCells.Count; i++)
+                if ((threatCells[i] - c).LengthHorizontalSquared <= BloodDangerRange * BloodDangerRange) return true;
             return false;
         }
 

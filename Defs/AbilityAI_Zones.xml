@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Zone casting (Source/AbilityAI/AbilityAIZones.cs, AbilityAIZoneWork.cs). Basic work, so the Work tab orders it
-     against everything else a colonist does; it needs Royalty, as every psycast does. The walk is only for ranged
+     against everything else a colonist does; it needs Royalty (psycasts) or Biotech (VRE Sanguophage's Ecstasy and
+     Hemosmosis). The walk is only for ranged
      psycasts (Enthrall): walk-up ones are walked there by their own cast job. The link walk takes a colonist to where
      its Group Link reaches several prisoners for one Word of Trust (AbilityAIGroupLink.cs). -->
 <Defs>
@@ -19,14 +20,13 @@
     <casualInterruptible>true</casualInterruptible>
   </JobDef>
 
-  <!-- Biotech too: VRE Sanguophage's Ecstasy and Hemosmosis are zone work and need no Royalty -->
   <WorkGiverDef MayRequireAnyOf="Ludeon.RimWorld.Royalty,Ludeon.RimWorld.Biotech">
     <defName>AAI_ZoneCast</defName>
-    <label>cast psycasts in zones</label>
+    <label>cast abilities in zones</label>
     <giverClass>AbilityAI.WorkGiver_PsycastZone</giverClass>
     <workType>BasicWorker</workType>
     <verb>cast</verb>
-    <gerund>casting psycasts</gerund>
+    <gerund>casting abilities</gerund>
     <priorityInType>9</priorityInType>
   </WorkGiverDef>
 

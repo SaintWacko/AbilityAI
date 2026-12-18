@@ -192,12 +192,13 @@ namespace AbilityAI
 
     public static class AbilityAIUtility
     {
-        /// <summary>The extension's radius, else the first effect comp that states one, else the ability's own
-        /// Ability_EffectRadius stat (the area psycasts: blinding pulse, berserk pulse).</summary>
         /// <summary>How far avoidAllies keeps allies from the centre, squared: the radius, or allyRadius where the
         /// effect spreads past what it counts (tox gas drifting out of its cloud).</summary>
-        public static float AllyR2(AbilityAIExtension ext, float r2) => Mathf.Max(r2, ext.allyRadius * ext.allyRadius);
+        public static float AllyR2(AbilityAIExtension ext, float r2) =>
+            ext.allyRadius > 0f ? Mathf.Max(r2, ext.allyRadius * ext.allyRadius) : r2;
 
+        /// <summary>The extension's radius, else the first effect comp that states one, else the ability's own
+        /// Ability_EffectRadius stat (the area psycasts: blinding pulse, berserk pulse).</summary>
         public static float Radius(AIAbility ability, AbilityAIExtension ext)
         {
             if (ext.radius >= 0f) return ext.radius;
@@ -1011,11 +1012,12 @@ namespace AbilityAI
                 }
                 if (ext.avoidAllies && radius > 0f)
                 {
-                    if (AbilityAIUtility.AllyWithin(ctx, ext, c, AbilityAIUtility.AllyR2(ext, r2), spareBroken, false)) continue;
+                    float allyR2 = AbilityAIUtility.AllyR2(ext, r2);
+                    if (AbilityAIUtility.AllyWithin(ctx, ext, c, allyR2, spareBroken, false)) continue;
                     // Never a hold: a cast that would land on an ally isn't made at all. Not the caster, which stops
                     // walking to cast
-                    if (gather && (AbilityAIGather.AnyArriving(ctx.Friendlies, c, r2, landing, ext.allyKinds, ctx.pawn)
-                        || (spareBroken && AbilityAIGather.AnyArriving(ctx.BrokenAllies, c, r2, landing, ext.allyKinds, ctx.pawn)))) continue;
+                    if (gather && (AbilityAIGather.AnyArriving(ctx.Friendlies, c, allyR2, landing, ext.allyKinds, ctx.pawn)
+                        || (spareBroken && AbilityAIGather.AnyArriving(ctx.BrokenAllies, c, allyR2, landing, ext.allyKinds, ctx.pawn)))) continue;
                 }
                 // Only this spot waits: another circle with enough enemies now is still cast at, since each circle
                 // is its own charge and the Invoke's cooldown is half a second

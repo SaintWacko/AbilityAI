@@ -50,7 +50,7 @@ namespace AbilityAI
         Visitors,
         /// <summary>The colony's prisoners (and slaves, by setting) without the rule's hediff (Brain Leech). No zone.</summary>
         LeechHosts,
-        /// <summary>Pools of blood in the home area, taken in heaps by a touch cast at a cell (VRE Sanguophage's Hemosmosis,
+        /// <summary>Pools of blood in the caster's allowed area, taken in heaps by a touch cast at a cell (VRE Sanguophage's Hemosmosis,
         /// which turns each into hemogen): the caster walks to the cell with the most of them in reach, at least the
         /// setting's minimum, and only with room for that much hemogen (AbilityAIZoneWork.TryGiveBloodJob). No zone.</summary>
         BloodFilth,
@@ -276,8 +276,9 @@ namespace AbilityAI
                     if (p.IsPrisonerOfColony) return AbilityAISettings.ZoneLeechPrisoners;
                     return p.IsSlaveOfColony && AbilityAISettings.ZoneLeechSlaves;
                 }
+                // Map-wide here: the caster's allowed area is checked per pawn in TryGiveBloodJob
                 case AbilityAIZoneTarget.BloodFilth:
-                    return t.def == ThingDefOf.Filth_Blood && t.Map.areaManager.Home[t.Position];
+                    return t.def == ThingDefOf.Filth_Blood;
                 default: return false;
             }
         }

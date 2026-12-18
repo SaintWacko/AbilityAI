@@ -514,9 +514,10 @@ namespace AbilityAI
         }
 
         // Hemosmosis: VRE's cast turns every pool of blood within its radius of the touched cell into hemogen, through
-        // walls. The cell with the most of the home area's pools in reach, at least the setting's minimum, found as
-        // Consume Bodies finds its cell; pools another colonist's cast is about to take don't count, and the pools a cast
-        // will take are claimed with it. Its touch job walks to the cell, so there is no walk of our own.
+        // walls. The cell with the most pools of the caster's allowed area in reach, at least the setting's minimum, found
+        // as Consume Bodies finds its cell; pools another colonist's cast is about to take don't count, and the pools a
+        // cast will take are claimed with it. Its touch job walks to the cell, so there is no walk of our own. Blood lies
+        // thickest where a fight was, so a cell with an active enemy within BloodDangerRange is left for later.
         private static Job TryGiveBloodJob(Pawn pawn, AIAbility a, AbilityAIExtension rule, PsycastZones zones, List<Thing> targets, int tick)
         {
             Def def = a.Def;
@@ -530,7 +531,7 @@ namespace AbilityAI
                 for (int i = 0; i < targets.Count; i++)
                 {
                     Thing t = targets[i];
-                    if (t.Map != map || zones.ClaimedByOther(t, pawn)) continue;
+                    if (t.Map != map || t.IsForbidden(pawn) || zones.ClaimedByOther(t, pawn)) continue;
                     for (int k = 0; k < reach; k++)
                     {
                         IntVec3 c = t.Position + GenRadial.RadialPattern[k];
@@ -552,8 +553,9 @@ namespace AbilityAI
                 for (int i = 0; i < consumeCells.Count && tried < MaxConsumeCellsTried; i++)
                 {
                     IntVec3 c = consumeCells[i];
-                    if (!c.InBounds(map) || c.Fogged(map)) continue;
+                    if (!c.InBounds(map) || c.Fogged(map) || c.IsForbidden(pawn)) continue;
                     tried++;
+                    if (ThreatNear(pawn, c)) continue;
                     var target = new LocalTargetInfo(c);
                     if (!pawn.CanReach(c, PathEndMode.Touch, Danger.Some) || !a.ValidInRange(target)) continue;
                     Job cast = a.MakeCastJob(target, target);
@@ -576,7 +578,17 @@ namespace AbilityAI
             }
         }
 
-        // Every pool the cast at c will take, into consumed: those outside the home area too, so a second colonist doesn't
+        private const float BloodDangerRange = 15f;
+
+        private static bool ThreatNear(Pawn pawn, IntVec3 c)
+        {
+            float r2 = BloodDangerRange * BloodDangerRange;
+            foreach (IAttackTarget t in pawn.Map.attackTargetsCache.TargetsHostileToFaction(pawn.Faction))
+                if ((t.Thing.Position - c).LengthHorizontalSquared <= r2 && GenHostility.IsActiveThreatTo(t, pawn.Faction)) return true;
+            return false;
+        }
+
+        // Every pool the cast at c will take, into consumed: those outside the allowed area too, so a second colonist doesn't
         // count them for a cast of its own
         private static void PoolsAt(Pawn pawn, PsycastZones zones, IntVec3 c, int reach)
         {

@@ -793,7 +793,7 @@ Colonists cast it on what a zone the player paints holds, or on colony pawns tha
 | `ColonistsWithout` | Colony pawns without `hediff`. No zone; needs `hediff`. |
 | `Visitors` | Non-hostile pawns of factions below the goodwill setting (Word of Alliance). No zone. |
 | `LeechHosts` | Prisoners (and slaves, by setting) without `hediff`. No zone; needs `hediff`. |
-| `BloodFilth` | Pools of blood in the home area, in heaps, by a touch cast at a cell (VRE Sanguophage's Hemosmosis): the cell with the most in reach of `radius`, at least the Hemosmosis setting, while the caster has room for a hundredth of hemogen per pool. No zone. |
+| `BloodFilth` | Pools of blood in the caster's allowed area (no active enemy within 15 tiles of the cast), in heaps, by a touch cast at a cell (VRE Sanguophage's Hemosmosis): the cell with the most in reach of `radius`, at least the Hemosmosis setting, while the caster has room for a hundredth of hemogen per pool. No zone. |
 
 ```xml
 <!-- VPE's Mend (Patches/AbilityAI_VPE_Zones.xml) -->

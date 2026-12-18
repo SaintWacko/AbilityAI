@@ -19,7 +19,8 @@
     <casualInterruptible>true</casualInterruptible>
   </JobDef>
 
-  <WorkGiverDef MayRequire="Ludeon.RimWorld.Royalty">
+  <!-- Biotech too: VRE Sanguophage's Ecstasy and Hemosmosis are zone work and need no Royalty -->
+  <WorkGiverDef MayRequireAnyOf="Ludeon.RimWorld.Royalty,Ludeon.RimWorld.Biotech">
     <defName>AAI_ZoneCast</defName>
     <label>cast psycasts in zones</label>
     <giverClass>AbilityAI.WorkGiver_PsycastZone</giverClass>

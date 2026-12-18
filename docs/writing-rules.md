@@ -199,6 +199,7 @@ An area cast at the spot that catches the most enemies (Flashbang, Berserk pulse
 | `minTargets` | 1 | Enemies the area must catch. |
 | `approachDistance` | 0 | A ranged caster with nothing in range walks up to this far past it. |
 | `avoidAllies` | false | No centre with anyone of the caster's side (of `allyKinds`) inside the radius. |
+| `allyRadius` | radius | With `avoidAllies`: how far from the centre allies must be, for an effect that spreads past the area it counts enemies in (tox gas). Only a value above the radius changes anything. |
 | `avoidSelf` | false | No centre within the radius of the caster, for an area that hits its caster too. Follows the radius when a stat scales it, unlike `minRange`. |
 | `avoidBuildings` | false | No centre with a friendly building inside. |
 | `targetKinds` | every pawn | With `Turret`, hostile turrets count and can be the centre (Haywire). |
@@ -232,6 +233,7 @@ An area centred on the caster (psychic drone, fire burst, an animal's roar). Cou
 | `radius` | read | The area around the caster. |
 | `minTargets` | 1 | Targets inside the radius. |
 | `avoidAllies` | false | Not with anyone else of the caster's side (of `allyKinds`) inside. |
+| `allyRadius` | radius | With `avoidAllies`: how far from the caster allies must be, for gas that drifts past the cells it fills (VRE Sanguophage's Toxic cloud, the tox pack). |
 | `avoidBuildings` | false | Not with a friendly building inside. |
 | `targetKinds` | every pawn | With `Turret`, enemy turrets count too. |
 | `approachDistance` | 0 | A ranged caster walks up to this far to a cell that catches more than where it stands. |

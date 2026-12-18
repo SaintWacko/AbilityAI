@@ -137,8 +137,9 @@
           </match>
         </li>
 
-        <!-- Toxic cloud: tox gas 5.9 tiles round the caster, which stands in it, as the tox pack. Two or more enemies
-             inside and nobody of the caster's side. A minute's cooldown. -->
+        <!-- Toxic cloud: full-strength tox gas in every cell within 5.9 tiles of the caster, which stands in it, as the tox
+             pack. Two or more enemies inside. The gas then drifts until about 9 tiles out holds roughly 40% (some 27,800
+             units over pi r^2), so nobody of the caster's side within 9. A minute's cooldown. -->
         <li Class="PatchOperationConditional">
           <xpath>Defs/AbilityDef[defName="VRE_ToxicCloud"]</xpath>
           <match Class="PatchOperationAddModExtension">
@@ -150,6 +151,7 @@
                 <radius>5.9</radius>
                 <minTargets>2</minTargets>
                 <avoidAllies>true</avoidAllies>
+                <allyRadius>9</allyRadius>
               </li>
             </value>
           </match>
@@ -167,6 +169,7 @@
                 <radius>5.9</radius>
                 <minTargets>2</minTargets>
                 <avoidAllies>true</avoidAllies>
+                <allyRadius>9</allyRadius>
               </li>
             </value>
           </match>

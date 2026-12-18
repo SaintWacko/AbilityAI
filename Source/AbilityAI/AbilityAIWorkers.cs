@@ -194,6 +194,10 @@ namespace AbilityAI
     {
         /// <summary>The extension's radius, else the first effect comp that states one, else the ability's own
         /// Ability_EffectRadius stat (the area psycasts: blinding pulse, berserk pulse).</summary>
+        /// <summary>How far avoidAllies keeps allies from the centre, squared: the radius, or allyRadius where the
+        /// effect spreads past what it counts (tox gas drifting out of its cloud).</summary>
+        public static float AllyR2(AbilityAIExtension ext, float r2) => Mathf.Max(r2, ext.allyRadius * ext.allyRadius);
+
         public static float Radius(AIAbility ability, AbilityAIExtension ext)
         {
             if (ext.radius >= 0f) return ext.radius;
@@ -842,7 +846,7 @@ namespace AbilityAI
             IntVec3 at = AimCell(ctx, target);
             float radius = AbilityAIUtility.Radius(ability, ext);
             if (!at.IsValid || radius <= 0f) return true;
-            if (ext.avoidAllies && AbilityAIUtility.AllyWithin(ctx, ext, at, radius * radius, !AbilityAIUtility.MayHitBrokenAllies(ext), false)) return false;
+            if (ext.avoidAllies && AbilityAIUtility.AllyWithin(ctx, ext, at, AbilityAIUtility.AllyR2(ext, radius * radius), !AbilityAIUtility.MayHitBrokenAllies(ext), false)) return false;
             // Buildings don't move: only a moving target can carry the blast onto one. A cell aim (an anchored rule's
             // fallback) would also lose the anchor's exemption here and refuse its own runecircle.
             return !ext.avoidBuildings || !(target.Thing is Pawn) || !AbilityAIUtility.FriendlyBuildingWithin(ctx, at, radius, target.Thing);
@@ -915,7 +919,7 @@ namespace AbilityAI
                 if (count < ext.minTargets) continue;
                 // Anyone on the caster's side, colonists included when the caster is a friendly visitor, and the
                 // ones in a hostile break when they are to be spared
-                if (ext.avoidAllies && radius > 0f && AbilityAIUtility.AllyWithin(ctx, ext, e.Position, r2, spareBroken, false)) continue;
+                if (ext.avoidAllies && radius > 0f && AbilityAIUtility.AllyWithin(ctx, ext, e.Position, AbilityAIUtility.AllyR2(ext, r2), spareBroken, false)) continue;
                 centres.Add(new Centre { thing = e, count = count, distSq = d, value = value });
             }
             targets.Clear();
@@ -1007,7 +1011,7 @@ namespace AbilityAI
                 }
                 if (ext.avoidAllies && radius > 0f)
                 {
-                    if (AbilityAIUtility.AllyWithin(ctx, ext, c, r2, spareBroken, false)) continue;
+                    if (AbilityAIUtility.AllyWithin(ctx, ext, c, AbilityAIUtility.AllyR2(ext, r2), spareBroken, false)) continue;
                     // Never a hold: a cast that would land on an ally isn't made at all. Not the caster, which stops
                     // walking to cast
                     if (gather && (AbilityAIGather.AnyArriving(ctx.Friendlies, c, r2, landing, ext.allyKinds, ctx.pawn)
@@ -1848,7 +1852,7 @@ namespace AbilityAI
             if (ext.minCorpses > 0 && !CorpsesHere(ctx, c, radius, r2)) return false;
             // Walking to a better spot: not on the way unless this cell is already as good
             if (ctx.ApproachExpected(ability) > count) return false;
-            if (ext.avoidAllies && AbilityAIUtility.AllyWithin(ctx, ext, c, r2, spareBroken, true)) return false;
+            if (ext.avoidAllies && AbilityAIUtility.AllyWithin(ctx, ext, c, AbilityAIUtility.AllyR2(ext, r2), spareBroken, true)) return false;
             if (ext.avoidBuildings && AbilityAIUtility.FriendlyBuildingWithin(ctx, c, radius)) return false;
             target = AbilityAIUtility.IsSelfCast(ability) ? new LocalTargetInfo(pawn) : AbilityAIUtility.PawnOrCell(ability, pawn);
             if (target.IsValid && ctx.WantsValue && ReportsValue) ctx.TargetValue = value;
@@ -1861,7 +1865,7 @@ namespace AbilityAI
             float radius = AbilityAIUtility.Radius(ability, ext);
             if (radius <= 0f) return true;
             IntVec3 c = ctx.pawn.Position;
-            if (ext.avoidAllies && AbilityAIUtility.AllyWithin(ctx, ext, c, radius * radius, !AbilityAIUtility.MayHitBrokenAllies(ext), true)) return false;
+            if (ext.avoidAllies && AbilityAIUtility.AllyWithin(ctx, ext, c, AbilityAIUtility.AllyR2(ext, radius * radius), !AbilityAIUtility.MayHitBrokenAllies(ext), true)) return false;
             return !ext.avoidBuildings || !AbilityAIUtility.FriendlyBuildingWithin(ctx, c, radius);
         }
 
@@ -1980,7 +1984,7 @@ namespace AbilityAI
             if (d > maxSq || c == from || !c.InBounds(ctx.map) || !c.Standable(ctx.map)) return;
             int n = CountNear(c, r2);
             if (n < floor) return;
-            if (ext.avoidAllies && AbilityAIUtility.AllyWithin(ctx, ext, c, r2, spareBroken, true)) return;
+            if (ext.avoidAllies && AbilityAIUtility.AllyWithin(ctx, ext, c, AbilityAIUtility.AllyR2(ext, r2), spareBroken, true)) return;
             spots.Add(new Spot { cell = c, count = n, dist = d });
         }
 

@@ -221,7 +221,8 @@
     <match Class="PatchOperationConditional">
       <xpath>Defs/ThingDef[defName="Apparel_PackTox"]</xpath>
       <!-- Tox pack: gas around the wearer (45 cells, about 3.8 tiles) with two or more enemies inside and nobody of its
-           side. Vanilla releases it for raiders with one enemy's worth of body size within 1.9. -->
+           side. Vanilla releases it for raiders with one enemy's worth of body size within 1.9. The gas drifts on
+           (45 cells of 255 spread to about 40% strength at 6 tiles), so allies are kept 6 tiles off. -->
       <match Class="PatchOperationAddModExtension">
         <xpath>Defs/ThingDef[defName="Apparel_PackTox"]</xpath>
         <value>
@@ -230,6 +231,7 @@
             <priority>4</priority>
             <minTargets>2</minTargets>
             <avoidAllies>true</avoidAllies>
+            <allyRadius>6</allyRadius>
           </li>
         </value>
       </match>

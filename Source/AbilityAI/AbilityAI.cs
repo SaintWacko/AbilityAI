@@ -629,6 +629,10 @@ namespace AbilityAI
         /// <summary>AoE hostile: never centre the area within its radius of the caster, for areas that hit the caster
         /// too (berserk pulse). Unlike a fixed minRange it follows the radius when a stat or another mod scales it.</summary>
         public bool avoidSelf;
+        /// <summary>AoE hostile and AoE hostile self with avoidAllies: how far from the centre allies must be, when the
+        /// effect spreads past the radius it counts enemies in (tox gas drifts well beyond the cells it fills). 0 or
+        /// less, or under the radius: the radius.</summary>
+        public float allyRadius;
         /// <summary>Target hostile: the caster has left its cell when the area lands (a leap onto the target), so
         /// avoidAllies doesn't count the caster itself; without it a melee caster refuses every enemy beside it.</summary>
         public bool casterLeaves;
@@ -903,6 +907,10 @@ namespace AbilityAI
             if (casterLeaves && workerClass != null && !typeof(AbilityAIWorker_TargetHostile).IsAssignableFrom(workerClass))
                 yield return $"casterLeaves is only read by Target hostile, not {workerClass.Name}";
             if (casterLeaves && !avoidAllies) yield return "casterLeaves does nothing without avoidAllies";
+            if (allyRadius > 0f && workerClass != null && !typeof(AbilityAIWorker_AoEHostile).IsAssignableFrom(workerClass)
+                && !typeof(AbilityAIWorker_AoEHostileSelf).IsAssignableFrom(workerClass))
+                yield return $"allyRadius is only read by AoE hostile and AoE hostile self, not {workerClass.Name}";
+            if (allyRadius > 0f && !avoidAllies) yield return "allyRadius does nothing without avoidAllies";
             if (avoidFireDanger && fireDanger) yield return "fireDanger and avoidFireDanger together leave no ally to target";
             if (enemyWithin >= 0f && workerClass != null && !typeof(AbilityAIWorker_SelfBuff).IsAssignableFrom(workerClass)
                 && !typeof(AbilityAIWorker_AoEFriendly).IsAssignableFrom(workerClass) && !typeof(AbilityAIWorker_TargetFriendly).IsAssignableFrom(workerClass))

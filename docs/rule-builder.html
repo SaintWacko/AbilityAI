@@ -391,6 +391,8 @@ const FIELDS = [
     doc: "The ability sets fires, so an enemy holding it is a fire threat to fireDanger rules. One rule of the ability is enough; its radius is how far the fire spreads past the aim." },
   { n: "fireDanger", t: "bool", d: "false", w: ["TargetFriendly"],
     doc: "Only allies in fire danger (burning, a fire within 2.5 tiles, an enemy that can set fires in reach) instead of allies who are fighting." },
+  { n: "allyRadius", t: "float", d: "0", w: ["AoEHostile", "AoEHostileSelf"],
+    doc: "With avoidAllies: how far from the centre allies must be, for an effect that spreads past the area it counts enemies in (tox gas). Only a value above the radius changes anything." },
   { n: "casterLeaves", t: "bool", d: "false", w: ["TargetHostile"],
     doc: "With avoidAllies: the caster itself doesn't count, for an ability that leaps the caster onto the target before the area lands (Alpha Animals' Spin cut). Without it a melee caster refuses every enemy beside it." },
   { n: "avoidFireDanger", t: "bool", d: "false", w: ["TargetFriendly"],
@@ -857,6 +859,7 @@ function ruleChecks(rule, fields) {
     if (!(num(fields, "radius") >= 0)) out.push("auraKinds needs a radius: the aura's reach is rarely the ability's own");
   }
   if (bool(fields, "casterLeaves") && !bool(fields, "avoidAllies")) out.push("casterLeaves does nothing without avoidAllies");
+  if (num(fields, "allyRadius") > 0 && !bool(fields, "avoidAllies")) out.push("allyRadius does nothing without avoidAllies");
   if (bool(fields, "fireDanger") && bool(fields, "avoidFireDanger")) out.push("fireDanger and avoidFireDanger together leave no ally to target");
   if (w === "ShedHeat" && !bool(fields, "heatVent")) out.push("a Shed heat rule without heatVent would be cast whenever the caster has heat to shed");
   if (w === "Zone" && ["LowMood", "ColonistsWithout", "LeechHosts"].includes(fields.zoneTarget) && !has(fields, "hediff")
